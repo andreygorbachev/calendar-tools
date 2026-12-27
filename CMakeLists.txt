@@ -36,3 +36,4 @@ FetchContent_MakeAvailable(googletest)
 enable_testing()
 
 add_subdirectory(c_api) # the C API (a DLL), used by the Excel add-in in excel/
+add_subdirectory(cli) # command line tools (e.g. is-business-day)

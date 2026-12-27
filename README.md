@@ -1,6 +1,6 @@
 # calendar-tools
 
-Tools for using the calendar library (https://github.com/andreygorbachev/calendar) outside C++: an Excel add-in now, with a command line tool and Python bindings to come.
+Tools for using the calendar library (https://github.com/andreygorbachev/calendar) outside C++: an Excel add-in and a command line tool, with Python bindings to come.
 
 ## Excel
 
@@ -12,3 +12,31 @@ The following functions are currently implemented:
 3) CalendarCountBusinessDays
 
 (which are hopefully self explanatory)
+
+## Command line
+
+`is-business-day` says whether today is a business day in London (Europe/London: the bank holidays in England and Wales), where "today" is the date in London.
+It prints `true` or `false`, and its exit code says the same:
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | a business day |
+| 1 | not a business day |
+| 2 | an error |
+
+So a scheduled job can skip what is only needed on business days. For example, in a crontab, to run a report at 7am on business days only:
+
+```
+0 7 * * *  is-business-day > /dev/null && /path/to/run-report
+```
+
+As `&&` runs the report only for exit code 0, an error (2) skips it too. If cron does not run in London time, the time of day (7am) is in the time zone of the machine, but the business day is still the one in London.
+
+The same in PowerShell (e.g. for the Windows Task Scheduler):
+
+```
+is-business-day | Out-Null
+if ($LASTEXITCODE -eq 0) { & C:\path\to\run-report.exe }
+```
+
+To come: a date (instead of today), another calendar (instead of London), an as-of date (to use the calendar as it was known on that date), and a calendar from an ICS file.
