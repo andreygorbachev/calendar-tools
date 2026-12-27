@@ -8,9 +8,18 @@ add_executable(${PROJECT_NAME}
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  calendar-Excel
+  calendar-tools
   GTest::gtest_main
 )
+
+# on Windows the test executable finds calendar-tools.dll only next to itself or on the PATH, so copy it there
+# (before gtest_discover_tests, which runs the executable after the build)
+if(WIN32)
+  add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:${PROJECT_NAME}> $<TARGET_FILE_DIR:${PROJECT_NAME}>
+    COMMAND_EXPAND_LISTS
+  )
+endif()
 
 include(GoogleTest)
 gtest_discover_tests(${PROJECT_NAME})

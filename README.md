@@ -1,8 +1,10 @@
-# calendar-Excel
+# calendar-tools
 
-We want to access the calendar library from Excel.
+Tools for using the calendar library (https://github.com/andreygorbachev/calendar) outside C++: an Excel add-in now, with a command line tool and Python bindings to come.
 
-For things to work the calendar-Excel.dll should be somewhere in PATH and calendar.xlam should be included in Excel's Add-ins.
+## Excel
+
+For things to work the calendar-tools.dll should be somewhere in PATH and calendar.xlam should be included in Excel's Add-ins.
 
 The following functions are currently implemented:
 1) CalendarSetAsOfDate

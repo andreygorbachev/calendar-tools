@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.28)
 
-project("calendar-Excel" VERSION 0.1.0 LANGUAGES CXX)
+project("calendar-tools" VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED On)
@@ -24,7 +24,7 @@ set(BUILD_GMOCK Off) # I am not sure if this meant to be used outside of googlet
 FetchContent_Declare(
   googletest
   GIT_REPOSITORY https://github.com/google/googletest.git
-  GIT_TAG        v1.17.0
+  GIT_TAG        v1.18.0
 )
 
 FetchContent_MakeAvailable(googletest)
