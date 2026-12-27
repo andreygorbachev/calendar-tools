@@ -20,6 +20,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+#include "dll.h"
+
 #include "parse.h"
 #include "return.h"
 #include "as_of_date.h"
@@ -40,7 +42,7 @@ using namespace gregorian::static_data;
 
 
 
-extern "C" __declspec(dllexport) int SetAsOfDate(const char* date) noexcept
+extern "C" CALENDAR_TOOLS_API int SetAsOfDate(const char* date) noexcept
 {
 	try
 	{
@@ -55,7 +57,7 @@ extern "C" __declspec(dllexport) int SetAsOfDate(const char* date) noexcept
 }
 
 
-extern "C" __declspec(dllexport) int IsBusinessDay(
+extern "C" CALENDAR_TOOLS_API int IsBusinessDay(
 	const char* date,
 	const char* calendar,
 	int* result
@@ -77,7 +79,7 @@ extern "C" __declspec(dllexport) int IsBusinessDay(
 }
 
 
-extern "C" __declspec(dllexport) int CountBusinessDays(
+extern "C" CALENDAR_TOOLS_API int CountBusinessDays(
 	const char* from,
 	const char* until,
 	const char* calendar,

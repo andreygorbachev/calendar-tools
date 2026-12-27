@@ -6,6 +6,10 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED On)
 set(CMAKE_CXX_EXTENSIONS Off)
 
+# calendar-tools is a shared library, so the static libraries linked into it (calendar, calendar_static-data) must be position independent too
+# (not needed on Windows, but on Linux the link fails without it)
+set(CMAKE_POSITION_INDEPENDENT_CODE On)
+
 set(CALENDAR_BUILD_TESTS_AND_EXAMPLES FALSE)
 
 #find_package(Calendar)
