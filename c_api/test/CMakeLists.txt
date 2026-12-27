@@ -8,11 +8,11 @@ add_executable(${PROJECT_NAME}
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  calendar-tools
+  calendar-tools_c-api
   GTest::gtest_main
 )
 
-# on Windows the test executable finds calendar-tools.dll only next to itself or on the PATH, so copy it there
+# on Windows the test executable finds calendar-tools_c-api.dll only next to itself or on the PATH, so copy it there
 # (before gtest_discover_tests, which runs the executable after the build)
 if(WIN32)
   add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD

@@ -22,12 +22,12 @@
 
 #pragma once
 
-// the C API of the calendar-tools library (used by the Excel add-in, through its Declare statements, and by the unit tests)
+// the C API of the calendar-tools_c-api library (used by the Excel add-in, through its Declare statements, and by the unit tests)
 
-// CMake defines calendar_tools_EXPORTS when it builds the calendar-tools library itself (the default DEFINE_SYMBOL of a shared library),
+// CMake defines calendar_tools_c_api_EXPORTS when it builds the calendar-tools_c-api library itself (the default DEFINE_SYMBOL of a shared library),
 // so the functions are exported when the library is built and imported when it is used
 #if defined(_WIN32)
-	#if defined(calendar_tools_EXPORTS)
+	#if defined(calendar_tools_c_api_EXPORTS)
 		#define CALENDAR_TOOLS_API __declspec(dllexport)
 	#else
 		#define CALENDAR_TOOLS_API __declspec(dllimport)

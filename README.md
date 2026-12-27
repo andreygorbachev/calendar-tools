@@ -4,7 +4,7 @@ Tools for using the calendar library (https://github.com/andreygorbachev/calenda
 
 ## Excel
 
-For things to work the calendar-tools.dll should be somewhere in PATH and calendar.xlam should be included in Excel's Add-ins.
+For things to work the calendar-tools_c-api.dll should be somewhere in PATH and calendar.xlam should be included in Excel's Add-ins.
 
 The following functions are currently implemented:
 1) CalendarSetAsOfDate
