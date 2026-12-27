@@ -38,5 +38,5 @@ TEST(parse, ToYearMonthDay)
 
 	EXPECT_THROW(ToYearMonthDay("2023-05-"), invalid_argument);
 	EXPECT_THROW(ToYearMonthDay("2023-05-01-01"), invalid_argument);
-//	EXPECT_EQ(2023y / February / 30d, ToYearMonthDay("2023-02-30")); // not .ok() // should it be an exception?
+	EXPECT_THROW(ToYearMonthDay("2023-02-30"), invalid_argument); // not .ok()
 }

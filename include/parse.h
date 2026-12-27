@@ -31,14 +31,12 @@
 inline auto ToYearMonthDay(const char* const date) -> std::chrono::year_month_day
 {
     auto iss = std::istringstream{ date };
-    auto sd = std::chrono::sys_days{};
-    std::chrono::from_stream(iss, "%F", sd);
+    auto ymd = std::chrono::year_month_day{};
+    std::chrono::from_stream(iss, "%F", ymd); // into year_month_day, not sys_days, so that an invalid date (e.g. 2023-02-30) is not moved to another day
     if (iss.fail())
         throw std::invalid_argument{ "invalid date format" };
-	if (!iss.eof())
+    if (iss.peek() != std::istringstream::traits_type::eof()) // nothing after the date (not iss.eof(): libstdc++ does not set eofbit after the last field)
         throw std::invalid_argument{ "invalid date format" };
-
-	const auto ymd = std::chrono::year_month_day{ sd };
     if (!ymd.ok())
         throw std::invalid_argument{ "invalid date format" };
 

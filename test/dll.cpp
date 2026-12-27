@@ -43,8 +43,7 @@ TEST(dll, IsBusinessDay)
 
 	EXPECT_EQ(Failure, IsBusinessDay("9999-05-01", "Europe/London", &result));
 
-	EXPECT_EQ(Success, IsBusinessDay("2023-02-30", "Europe/London", &result)); // not .ok()
-	EXPECT_TRUE(static_cast<bool>(result));
+	EXPECT_EQ(Failure, IsBusinessDay("2023-02-30", "Europe/London", &result)); // not .ok()
 }
 
 
