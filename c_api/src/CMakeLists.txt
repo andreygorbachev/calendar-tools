@@ -12,7 +12,6 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 target_sources(${PROJECT_NAME} PRIVATE
   ../include/dll.h
   ../include/error_codes.h # should target_include_directories take care of a path here?
-  ../include/parse.h
   ../include/return.h
   ../include/as_of_date.h
 )
@@ -20,4 +19,8 @@ target_sources(${PROJECT_NAME} PRIVATE
 target_link_libraries(${PROJECT_NAME} PUBLIC
   calendar
   calendar_static-data
+)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE
+  calendar-tools_parsers
 )
