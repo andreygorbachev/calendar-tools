@@ -26,6 +26,8 @@
 
 #include <chrono>
 #include <sstream>
+#include <string>
+#include <vector>
 
 using namespace std;
 using namespace std::chrono;
@@ -37,7 +39,7 @@ TEST(is_business_day, business_day)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(0, is_business_day(2026y / December / 29d, out, err));
+	EXPECT_EQ(0, is_business_day(2026y / December / 29d, 2026y / December / 28d, out, err));
 	EXPECT_EQ("true\n", out.str());
 	EXPECT_TRUE(err.str().empty());
 }
@@ -47,7 +49,7 @@ TEST(is_business_day, bank_holiday)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(1, is_business_day(2026y / December / 28d, out, err)); // Boxing Day (substitute day, as December 26 is a Saturday)
+	EXPECT_EQ(1, is_business_day(2026y / December / 28d, 2026y / December / 28d, out, err)); // Boxing Day (substitute day, as December 26 is a Saturday)
 	EXPECT_EQ("false\n", out.str());
 	EXPECT_TRUE(err.str().empty());
 }
@@ -57,8 +59,20 @@ TEST(is_business_day, weekend)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(1, is_business_day(2026y / December / 27d, out, err)); // Sunday
+	EXPECT_EQ(1, is_business_day(2026y / December / 27d, 2026y / December / 28d, out, err)); // Sunday
 	EXPECT_EQ("false\n", out.str());
+	EXPECT_TRUE(err.str().empty());
+}
+
+TEST(is_business_day, as_of_date)
+{
+	// the bank holiday for the State Funeral of Queen Elizabeth II (September 19, 2022) was announced on September 10, 2022
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(0, is_business_day(2022y / September / 19d, 2022y / September / 9d, out, err));
+	EXPECT_EQ(1, is_business_day(2022y / September / 19d, 2022y / September / 10d, out, err));
+	EXPECT_EQ("true\nfalse\n", out.str());
 	EXPECT_TRUE(err.str().empty());
 }
 
@@ -67,10 +81,62 @@ TEST(is_business_day, error)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(2, is_business_day(1900y / January / 2d, out, err)); // before the calendar
+	EXPECT_EQ(2, is_business_day(1900y / January / 2d, 2026y / December / 28d, out, err)); // before the calendar
 	EXPECT_TRUE(out.str().empty());
 	EXPECT_FALSE(err.str().empty());
 }
+
+
+TEST(is_business_day_command, today)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(0, is_business_day_command({}, 2026y / December / 29d, out, err));
+	EXPECT_EQ("true\n", out.str());
+	EXPECT_TRUE(err.str().empty());
+}
+
+TEST(is_business_day_command, date)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(1, is_business_day_command({ "2026-12-28" }, 2026y / December / 29d, out, err));
+	EXPECT_EQ("false\n", out.str());
+	EXPECT_TRUE(err.str().empty());
+}
+
+TEST(is_business_day_command, past_date)
+{
+	// the calendar is the one known today, so the State Funeral is there
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(1, is_business_day_command({ "2022-09-19" }, 2026y / December / 29d, out, err));
+	EXPECT_EQ("false\n", out.str());
+}
+
+TEST(is_business_day_command, wrong_date)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({ "2026-02-30" }, 2026y / December / 29d, out, err));
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("not a date (yyyy-mm-dd): 2026-02-30\n", err.str());
+}
+
+TEST(is_business_day_command, too_many_arguments)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({ "2026-12-28", "2026-12-29" }, 2026y / December / 29d, out, err));
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("usage: is-business-day [yyyy-mm-dd]\n", err.str());
+}
+
 
 TEST(today, ok)
 {

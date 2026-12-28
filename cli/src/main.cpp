@@ -23,10 +23,14 @@
 #include "is_business_day.h"
 
 #include <iostream>
+#include <string>
+#include <vector>
 
 
 
-int main()
+int main(int argc, char* argv[])
 {
-	return is_business_day(today(default_calendar_name), std::cout, std::cerr);
+	const auto args = std::vector<std::string>(argv + 1, argv + argc);
+
+	return is_business_day_command(args, today(default_calendar_name), std::cout, std::cerr);
 }

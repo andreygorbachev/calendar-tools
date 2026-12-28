@@ -22,10 +22,12 @@
 
 #pragma once
 
-// is-business-day: is today a business day in London?
+// is-business-day [yyyy-mm-dd]: is the day (today, if no day is given) a business day in London?
 // it prints true or false, and the exit code says the same, so that it can be used in scripts (e.g. is-business-day && run-report):
-// 0 - a business day, 1 - not a business day, 2 - an error (e.g. today is outside the calendar)
-// (the logic is here, rather than in main, so that it can be tested with a given date)
+// 0 - a business day, 1 - not a business day, 2 - an error (e.g. a wrong date, or a day outside the calendar)
+// (the logic is here, rather than in main, so that it can be tested with given arguments and a given today)
+
+#include <parse.h>
 
 #include <calendar.h>
 
@@ -33,6 +35,8 @@
 
 #include <chrono>
 #include <ostream>
+#include <string>
+#include <vector>
 #include <exception>
 
 
@@ -57,12 +61,18 @@ inline auto today(const char* const time_zone) -> std::chrono::year_month_day
 }
 
 
-// prints the answer for the given day to out (or an error to err) and returns the exit code
-inline auto is_business_day(const std::chrono::year_month_day& day, std::ostream& out, std::ostream& err) -> int
+// prints the answer for the given day to out (or an error to err) and returns the exit code;
+// the calendar is the one known on as_of_date (e.g. a bank holiday announced after it is not there)
+inline auto is_business_day(
+	const std::chrono::year_month_day& day,
+	const std::chrono::year_month_day& as_of_date,
+	std::ostream& out,
+	std::ostream& err
+) -> int
 {
 	try
 	{
-		const auto& cal = gregorian::static_data::locate_calendar(default_calendar_name, day);
+		const auto& cal = gregorian::static_data::locate_calendar(default_calendar_name, as_of_date);
 
 		const auto result = cal.is_business_day(day);
 
@@ -80,4 +90,37 @@ inline auto is_business_day(const std::chrono::year_month_day& day, std::ostream
 		err << "unknown error" << '\n';
 		return 2;
 	}
+}
+
+
+// the command: args are its arguments (without the name of the program), today is the day it is run on
+// (the calendar is the one known today, so for a past day it includes the bank holidays announced since)
+inline auto is_business_day_command(
+	const std::vector<std::string>& args,
+	const std::chrono::year_month_day& today,
+	std::ostream& out,
+	std::ostream& err
+) -> int
+{
+	if (args.size() > 1uz)
+	{
+		err << "usage: is-business-day [yyyy-mm-dd]" << '\n';
+		return 2;
+	}
+
+	auto day = today;
+	if (args.size() == 1uz)
+	{
+		try
+		{
+			day = ToYearMonthDay(args.front().c_str());
+		}
+		catch (const std::exception&)
+		{
+			err << "not a date (yyyy-mm-dd): " << args.front() << '\n';
+			return 2;
+		}
+	}
+
+	return is_business_day(day, today, out, err);
 }

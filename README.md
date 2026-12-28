@@ -15,14 +15,22 @@ The following functions are currently implemented:
 
 ## Command line
 
-`is-business-day` says whether today is a business day in London (Europe/London: the bank holidays in England and Wales), where "today" is the date in London.
+`is-business-day [yyyy-mm-dd]` says whether a day is a business day in London (Europe/London: the bank holidays in England and Wales).
+Without a date it is today (the date in London), e.g.
+
+```
+is-business-day
+is-business-day 2026-12-28
+```
+
+The calendar is the one known today, so for a past day it includes the bank holidays announced since.
 It prints `true` or `false`, and its exit code says the same:
 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | a business day |
 | 1 | not a business day |
-| 2 | an error |
+| 2 | an error (e.g. not a date) |
 
 So a scheduled job can skip what is only needed on business days. For example, in a crontab, to run a report at 7am on business days only:
 
@@ -39,4 +47,4 @@ is-business-day | Out-Null
 if ($LASTEXITCODE -eq 0) { & C:\path\to\run-report.exe }
 ```
 
-To come: a date (instead of today), another calendar (instead of London), an as-of date (to use the calendar as it was known on that date), and a calendar from an ICS file.
+To come: another calendar (instead of London), an as-of date (to use the calendar as it was known on that date), and a calendar from an ICS file.
