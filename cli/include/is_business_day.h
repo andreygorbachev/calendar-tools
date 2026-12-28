@@ -22,7 +22,7 @@
 
 #pragma once
 
-// is-business-day [yyyy-mm-dd]: is the day (today, if no day is given) a business day in London?
+// is-business-day [yyyy-mm-dd]: is the day (today, if no day is given) a business day in London? (is-business-day --help says more)
 // it prints true or false, and the exit code says the same, so that it can be used in scripts (e.g. is-business-day && run-report):
 // 0 - a business day, 1 - not a business day, 2 - an error (e.g. a wrong date, or a day outside the calendar)
 // (the logic is here, rather than in main, so that it can be tested with given arguments and a given today)
@@ -36,12 +36,36 @@
 #include <chrono>
 #include <ostream>
 #include <string>
+#include <string_view>
 #include <vector>
+#include <algorithm>
 #include <exception>
 
 
 
 inline constexpr auto default_calendar_name = "Europe/London";
+
+
+inline constexpr auto is_business_day_usage = std::string_view{ "usage: is-business-day [-h | --help] [yyyy-mm-dd]\n" };
+
+inline constexpr auto is_business_day_help = std::string_view{
+	"\n"
+	"Says whether a day (today, if none is given) is a business day in London\n"
+	"(Europe/London: the bank holidays in England and Wales).\n"
+	"Today is the date in London, and the calendar is the one known today,\n"
+	"so for a past day it includes the bank holidays announced since.\n"
+	"\n"
+	"It prints true or false, and the exit code says the same:\n"
+	"  0  a business day\n"
+	"  1  not a business day\n"
+	"  2  an error (e.g. not a date)\n"
+	"\n"
+	"options:\n"
+	"  -h, --help  print this help\n"
+	"\n"
+	"e.g. in a crontab, to run a report at 7am on business days only:\n"
+	"  0 7 * * *  is-business-day > /dev/null && /path/to/run-report\n"
+};
 
 
 // today in the given time zone (the name of a calendar is a time zone name);
@@ -102,9 +126,22 @@ inline auto is_business_day_command(
 	std::ostream& err
 ) -> int
 {
+	const auto is_help = [](const std::string& arg) { return arg == "-h" || arg == "--help"; };
+	if (std::ranges::any_of(args, is_help))
+	{
+		out << is_business_day_usage << is_business_day_help;
+		return 0;
+	}
+
 	if (args.size() > 1uz)
 	{
-		err << "usage: is-business-day [yyyy-mm-dd]" << '\n';
+		err << is_business_day_usage;
+		return 2;
+	}
+
+	if (args.size() == 1uz && args.front().starts_with('-'))
+	{
+		err << "unknown option: " << args.front() << '\n' << is_business_day_usage;
 		return 2;
 	}
 

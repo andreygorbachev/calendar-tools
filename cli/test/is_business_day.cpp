@@ -134,7 +134,40 @@ TEST(is_business_day_command, too_many_arguments)
 
 	EXPECT_EQ(2, is_business_day_command({ "2026-12-28", "2026-12-29" }, 2026y / December / 29d, out, err));
 	EXPECT_TRUE(out.str().empty());
-	EXPECT_EQ("usage: is-business-day [yyyy-mm-dd]\n", err.str());
+	EXPECT_EQ("usage: is-business-day [-h | --help] [yyyy-mm-dd]\n", err.str());
+}
+
+TEST(is_business_day_command, help)
+{
+	for (const auto& arg : { "-h", "--help" })
+	{
+		auto out = ostringstream{};
+		auto err = ostringstream{};
+
+		EXPECT_EQ(0, is_business_day_command({ arg }, 2026y / December / 29d, out, err));
+		EXPECT_TRUE(out.str().starts_with("usage: is-business-day [-h | --help] [yyyy-mm-dd]\n"));
+		EXPECT_NE(string::npos, out.str().find("Europe/London"));
+		EXPECT_TRUE(err.str().empty());
+	}
+}
+
+TEST(is_business_day_command, help_with_a_date)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(0, is_business_day_command({ "2026-12-28", "--help" }, 2026y / December / 29d, out, err)); // help, not an answer
+	EXPECT_TRUE(out.str().starts_with("usage:"));
+}
+
+TEST(is_business_day_command, unknown_option)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({ "--calendar" }, 2026y / December / 29d, out, err));
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("unknown option: --calendar\nusage: is-business-day [-h | --help] [yyyy-mm-dd]\n", err.str());
 }
 
 

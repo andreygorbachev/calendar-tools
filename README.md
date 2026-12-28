@@ -15,7 +15,7 @@ The following functions are currently implemented:
 
 ## Command line
 
-`is-business-day [yyyy-mm-dd]` says whether a day is a business day in London (Europe/London: the bank holidays in England and Wales).
+`is-business-day [yyyy-mm-dd]` (`is-business-day --help` for more) says whether a day is a business day in London (Europe/London: the bank holidays in England and Wales).
 Without a date it is today (the date in London), e.g.
 
 ```
