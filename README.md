@@ -1,6 +1,9 @@
 # calendar-tools
 
-Tools for using the calendar library (https://github.com/andreygorbachev/calendar) outside C++: an Excel add-in and a command line tool, with Python bindings to come.
+Tools for using the calendars of calendar's static data (https://github.com/andreygorbachev/calendar/tree/main/static_data) outside C++: an Excel add-in and a command line tool, with Python bindings to come.
+
+The tools look calendars up by name (e.g. Europe/London, the bank holidays in England and Wales) and use them as they are known on a given date (static data keeps every version of a calendar).
+The calendar library itself (https://github.com/andreygorbachev/calendar), which static data is built on, is underneath: the tools do not make calendars of their own (apart from one read from an ICS file, planned for the command line tool).
 
 ## Excel
 
