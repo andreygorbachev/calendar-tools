@@ -5,7 +5,7 @@ add_executable(${PROJECT_NAME}
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  calendar-tools_parsers
+  calendar-tools_parser
   GTest::gtest_main
 )
 

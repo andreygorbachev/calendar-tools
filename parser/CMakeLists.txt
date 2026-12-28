@@ -1,4 +1,4 @@
-project("${PROJECT_NAME}_parsers" LANGUAGES CXX)
+project("${PROJECT_NAME}_parser" LANGUAGES CXX)
 
 # reading dates (and later calendars, e.g. from ICS files) from text, used by c_api and cli (header-only)
 
