@@ -22,9 +22,10 @@
 
 #pragma once
 
-// is-business-day [yyyy-mm-dd]: is the day (today, if no day is given) a business day in London? (is-business-day --help says more)
-// it prints true or false, and the exit code says the same, so that it can be used in scripts (e.g. is-business-day && run-report):
+// is-business-day [-q | --quiet] [yyyy-mm-dd]: is the day (today, if no day is given) a business day in London? (is-business-day --help says more)
+// it prints true or false (nothing with --quiet), and the exit code says the same, so that it can be used in scripts (e.g. is-business-day -q && run-report):
 // 0 - a business day, 1 - not a business day, 2 - an error (e.g. a wrong date, or a day outside the calendar)
+// (as grep -q, test, diff and cmp do); errors go to err, after the name of the program (as grep: ...)
 // (the logic is here, rather than in main, so that it can be tested with given arguments and a given today)
 
 #include <parse.h>
@@ -40,13 +41,16 @@
 #include <vector>
 #include <algorithm>
 #include <exception>
+#include <stdexcept>
 
 
 
 inline constexpr auto default_calendar_name = "Europe/London";
 
 
-inline constexpr auto is_business_day_usage = std::string_view{ "usage: is-business-day [-h | --help] [yyyy-mm-dd]\n" };
+inline constexpr auto is_business_day_name = std::string_view{ "is-business-day" };
+
+inline constexpr auto is_business_day_usage = std::string_view{ "usage: is-business-day [-h | --help] [-q | --quiet] [yyyy-mm-dd]\n" };
 
 inline constexpr auto is_business_day_help = std::string_view{
 	"\n"
@@ -61,10 +65,11 @@ inline constexpr auto is_business_day_help = std::string_view{
 	"  2  an error (e.g. not a date)\n"
 	"\n"
 	"options:\n"
-	"  -h, --help  print this help\n"
+	"  -h, --help   print this help\n"
+	"  -q, --quiet  print nothing (only the exit code says it; errors are still printed)\n"
 	"\n"
 	"e.g. in a crontab, to run a report at 7am on business days only:\n"
-	"  0 7 * * *  is-business-day > /dev/null && /path/to/run-report\n"
+	"  0 7 * * *  is-business-day -q && /path/to/run-report\n"
 };
 
 
@@ -85,13 +90,14 @@ inline auto today(const char* const time_zone) -> std::chrono::year_month_day
 }
 
 
-// prints the answer for the given day to out (or an error to err) and returns the exit code;
+// prints the answer for the given day to out (unless quiet) or an error to err, and returns the exit code;
 // the calendar is the one known on as_of_date (e.g. a bank holiday announced after it is not there)
 inline auto is_business_day(
 	const std::chrono::year_month_day& day,
 	const std::chrono::year_month_day& as_of_date,
 	std::ostream& out,
-	std::ostream& err
+	std::ostream& err,
+	const bool quiet = false
 ) -> int
 {
 	try
@@ -100,18 +106,24 @@ inline auto is_business_day(
 
 		const auto result = cal.is_business_day(day);
 
-		out << std::boolalpha << result << '\n';
+		if (!quiet)
+			out << std::boolalpha << result << '\n';
 
 		return result ? 0 : 1;
 	}
+	catch (const std::out_of_range&)
+	{
+		err << is_business_day_name << ": outside the calendar: " << day << '\n'; // rather than the calendar's own message
+		return 2;
+	}
 	catch (const std::exception& e)
 	{
-		err << e.what() << '\n';
+		err << is_business_day_name << ": " << e.what() << '\n';
 		return 2;
 	}
 	catch (...)
 	{
-		err << "unknown error" << '\n';
+		err << is_business_day_name << ": unknown error" << '\n';
 		return 2;
 	}
 }
@@ -133,31 +145,39 @@ inline auto is_business_day_command(
 		return 0;
 	}
 
-	if (args.size() > 1uz)
+	auto quiet = false;
+	auto date = static_cast<const std::string*>(nullptr);
+	for (const auto& arg : args)
 	{
-		err << is_business_day_usage;
-		return 2;
-	}
-
-	if (args.size() == 1uz && args.front().starts_with('-'))
-	{
-		err << "unknown option: " << args.front() << '\n' << is_business_day_usage;
-		return 2;
+		if (arg == "-q" || arg == "--quiet")
+			quiet = true;
+		else if (arg.starts_with('-'))
+		{
+			err << is_business_day_name << ": unknown option: " << arg << '\n' << is_business_day_usage;
+			return 2;
+		}
+		else if (date)
+		{
+			err << is_business_day_name << ": too many arguments" << '\n' << is_business_day_usage;
+			return 2;
+		}
+		else
+			date = &arg;
 	}
 
 	auto day = today;
-	if (args.size() == 1uz)
+	if (date)
 	{
 		try
 		{
-			day = ToYearMonthDay(args.front().c_str());
+			day = ToYearMonthDay(date->c_str());
 		}
 		catch (const std::exception&)
 		{
-			err << "not a date (yyyy-mm-dd): " << args.front() << '\n';
+			err << is_business_day_name << ": not a date (yyyy-mm-dd): " << *date << '\n';
 			return 2;
 		}
 	}
 
-	return is_business_day(day, today, out, err);
+	return is_business_day(day, today, out, err, quiet);
 }

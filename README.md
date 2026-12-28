@@ -18,7 +18,7 @@ The following functions are currently implemented:
 
 ## Command line
 
-`is-business-day [yyyy-mm-dd]` (`is-business-day --help` for more) says whether a day is a business day in London (Europe/London: the bank holidays in England and Wales).
+`is-business-day [-q | --quiet] [yyyy-mm-dd]` (`is-business-day --help` for more) says whether a day is a business day in London (Europe/London: the bank holidays in England and Wales).
 Without a date it is today (the date in London), e.g.
 
 ```
@@ -27,25 +27,25 @@ is-business-day 2026-12-28
 ```
 
 The calendar is the one known today, so for a past day it includes the bank holidays announced since.
-It prints `true` or `false`, and its exit code says the same:
+It prints `true` or `false` (nothing with `-q`), and its exit code says the same, as `grep -q`, `test` and `diff` do:
 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | a business day |
 | 1 | not a business day |
-| 2 | an error (e.g. not a date) |
+| 2 | an error (e.g. not a date), with a message on stderr, e.g. `is-business-day: not a date (yyyy-mm-dd): 2026-02-30` |
 
 So a scheduled job can skip what is only needed on business days. For example, in a crontab, to run a report at 7am on business days only:
 
 ```
-0 7 * * *  is-business-day > /dev/null && /path/to/run-report
+0 7 * * *  is-business-day -q && /path/to/run-report
 ```
 
 Here cron runs every day (`* * *`) and is only there for the time of day: `is-business-day` decides both the weekends and the bank holidays.
 Cron can also skip the weekends itself, leaving only the bank holidays to `is-business-day`:
 
 ```
-0 7 * * 1-5  is-business-day > /dev/null && /path/to/run-report
+0 7 * * 1-5  is-business-day -q && /path/to/run-report
 ```
 
 This gives the same days for London, but the first version is simpler, and it stays right for a calendar whose weekend is not Saturday and Sunday.
@@ -55,7 +55,7 @@ As `&&` runs the report only for exit code 0, an error (2) skips it too. If cron
 The same in PowerShell (e.g. for the Windows Task Scheduler):
 
 ```
-is-business-day | Out-Null
+is-business-day -q
 if ($LASTEXITCODE -eq 0) { & C:\path\to\run-report.exe }
 ```
 
