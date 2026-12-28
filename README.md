@@ -41,6 +41,15 @@ So a scheduled job can skip what is only needed on business days. For example, i
 0 7 * * *  is-business-day > /dev/null && /path/to/run-report
 ```
 
+Here cron runs every day (`* * *`) and is only there for the time of day: `is-business-day` decides both the weekends and the bank holidays.
+Cron can also skip the weekends itself, leaving only the bank holidays to `is-business-day`:
+
+```
+0 7 * * 1-5  is-business-day > /dev/null && /path/to/run-report
+```
+
+This gives the same days for London, but the first version is simpler, and it stays right for a calendar whose weekend is not Saturday and Sunday.
+
 As `&&` runs the report only for exit code 0, an error (2) skips it too. If cron does not run in London time, the time of day (7am) is in the time zone of the machine, but the business day is still the one in London.
 
 The same in PowerShell (e.g. for the Windows Task Scheduler):
