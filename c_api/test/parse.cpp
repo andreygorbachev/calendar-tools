@@ -39,4 +39,12 @@ TEST(parse, ToYearMonthDay)
 	EXPECT_THROW(ToYearMonthDay("2023-05-"), invalid_argument);
 	EXPECT_THROW(ToYearMonthDay("2023-05-01-01"), invalid_argument);
 	EXPECT_THROW(ToYearMonthDay("2023-02-30"), invalid_argument); // not .ok()
+	EXPECT_THROW(ToYearMonthDay(""), invalid_argument);
+	EXPECT_THROW(ToYearMonthDay(nullptr), invalid_argument);
+
+#if !(defined(__cpp_lib_chrono) && __cpp_lib_chrono >= 201907L)
+	// only the workaround for libc++ (see parse.h) is this strict: std::chrono::from_stream with %F takes these
+	EXPECT_THROW(ToYearMonthDay("2023-5-1"), invalid_argument); // not yyyy-mm-dd
+	EXPECT_THROW(ToYearMonthDay("+023-05-01"), invalid_argument);
+#endif
 }
