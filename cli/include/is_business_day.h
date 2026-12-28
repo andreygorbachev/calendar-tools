@@ -20,62 +20,64 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+#pragma once
+
 // is-business-day: is today a business day in London?
-// prints true or false, and the exit code says the same, so that it can be used in scripts (e.g. is-business-day && run-report):
+// it prints true or false, and the exit code says the same, so that it can be used in scripts (e.g. is-business-day && run-report):
 // 0 - a business day, 1 - not a business day, 2 - an error (e.g. today is outside the calendar)
+// (the logic is here, rather than in main, so that it can be tested with a given date)
 
 #include <calendar.h>
 
 #include <static_data.h>
 
 #include <chrono>
-#include <iostream>
+#include <ostream>
 #include <exception>
 
-using namespace std;
-using namespace std::chrono;
 
 
+inline constexpr auto default_calendar_name = "Europe/London";
 
-static auto _today(const char* const time_zone) -> year_month_day
+
+// today in the given time zone (the name of a calendar is a time zone name);
+// the time zone database is in MSVC STL and libstdc++, but not yet complete in libc++ (Apple clang on macOS),
+// which does not define __cpp_lib_chrono as 201907L until it is (as in calendar's ICS example), so there today is the day in UTC
+inline auto today(const char* const time_zone) -> std::chrono::year_month_day
 {
-	const auto now = system_clock::now();
+	const auto now = std::chrono::system_clock::now();
 
-	// today in the time zone of the calendar (its name is a time zone name);
-	// the time zone database is in MSVC STL and libstdc++, but not yet complete in libc++ (Apple clang on macOS),
-	// which does not define __cpp_lib_chrono as 201907L until it is (as in calendar's ICS example), so there today is the day in UTC
 #if defined(__cpp_lib_chrono) && __cpp_lib_chrono >= 201907L
-	const auto local = zoned_time{ time_zone, now }.get_local_time();
-	return year_month_day{ floor<days>(local) };
+	const auto local = std::chrono::zoned_time{ time_zone, now }.get_local_time();
+	return std::chrono::year_month_day{ std::chrono::floor<std::chrono::days>(local) };
 #else
 	static_cast<void>(time_zone);
-	return year_month_day{ floor<days>(now) };
+	return std::chrono::year_month_day{ std::chrono::floor<std::chrono::days>(now) };
 #endif
 }
 
 
-int main()
+// prints the answer for the given day to out (or an error to err) and returns the exit code
+inline auto is_business_day(const std::chrono::year_month_day& day, std::ostream& out, std::ostream& err) -> int
 {
 	try
 	{
-		constexpr auto calendar_name = "Europe/London";
+		const auto& cal = gregorian::static_data::locate_calendar(default_calendar_name, day);
 
-		const auto today = _today(calendar_name);
-		const auto& cal = gregorian::static_data::locate_calendar(calendar_name, today);
+		const auto result = cal.is_business_day(day);
 
-		const auto result = cal.is_business_day(today);
-
-		cout << boolalpha << result << endl;
+		out << std::boolalpha << result << '\n';
 
 		return result ? 0 : 1;
 	}
-	catch (const exception& e)
+	catch (const std::exception& e)
 	{
-		cerr << e.what() << endl;
+		err << e.what() << '\n';
 		return 2;
 	}
 	catch (...)
 	{
+		err << "unknown error" << '\n';
 		return 2;
 	}
 }
