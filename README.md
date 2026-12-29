@@ -7,7 +7,9 @@ The calendar library itself (https://github.com/andreygorbachev/calendar), which
 
 ## Excel
 
-For things to work the calendar-tools_c-api.dll should be somewhere in PATH and calendar.xlam should be included in Excel's Add-ins.
+The add-in (excel/calendar.xlam) calls the C API (calendar-tools_c-api.dll), which Excel has to find on its PATH.
+To try it with its example, run `run-example-Debug.cmd` (or `-Release.cmd`) from the `excel` folder of the build: it puts the DLL from the build on the PATH of a new Excel only, and opens calendar.xlam and example.xlsx in it.
+So the add-in does not need to be installed in Excel's Add-ins (File > Options > Add-ins), where it would fail in any Excel without the DLL on its PATH.
 
 The following functions are currently implemented:
 1) CalendarSetAsOfDate
