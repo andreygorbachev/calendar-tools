@@ -109,7 +109,7 @@ TEST(is_business_day_command, today)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(0, is_business_day_command({}, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(0, is_business_day_command({}, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_EQ("true\n", out.str());
 	EXPECT_TRUE(err.str().empty());
 }
@@ -121,7 +121,7 @@ TEST(is_business_day_command, today_in_the_time_zone)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(1, is_business_day_command({}, sys_days{ 2026y / July / 31d } + 23h + 30min, out, err));
+	EXPECT_EQ(1, is_business_day_command({}, sys_days{ 2026y / July / 31d } + 23h + 30min, "Europe/London", out, err));
 	EXPECT_EQ("false\n", out.str());
 }
 #endif
@@ -131,7 +131,7 @@ TEST(is_business_day_command, date)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(1, is_business_day_command({ "2026-12-28" }, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(1, is_business_day_command({ "2026-12-28" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_EQ("false\n", out.str());
 	EXPECT_TRUE(err.str().empty());
 }
@@ -142,7 +142,7 @@ TEST(is_business_day_command, past_date)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(1, is_business_day_command({ "2022-09-19" }, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(1, is_business_day_command({ "2022-09-19" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_EQ("false\n", out.str());
 }
 
@@ -151,7 +151,7 @@ TEST(is_business_day_command, wrong_date)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(2, is_business_day_command({ "2026-02-30" }, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(2, is_business_day_command({ "2026-02-30" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
 	EXPECT_EQ("is-business-day: not a date (yyyy-mm-dd): 2026-02-30\n", err.str());
 }
@@ -161,7 +161,7 @@ TEST(is_business_day_command, too_many_arguments)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(2, is_business_day_command({ "2026-12-28", "2026-12-29" }, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(2, is_business_day_command({ "2026-12-28", "2026-12-29" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
 	EXPECT_EQ("is-business-day: too many arguments\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]\n", err.str());
 }
@@ -173,9 +173,9 @@ TEST(is_business_day_command, quiet)
 		auto out = ostringstream{};
 		auto err = ostringstream{};
 
-		EXPECT_EQ(0, is_business_day_command({ arg }, _noon(2026y / December / 29d), out, err));
-		EXPECT_EQ(1, is_business_day_command({ arg, "2026-12-28" }, _noon(2026y / December / 29d), out, err));
-		EXPECT_EQ(1, is_business_day_command({ "2026-12-28", arg }, _noon(2026y / December / 29d), out, err)); // in any order
+		EXPECT_EQ(0, is_business_day_command({ arg }, _noon(2026y / December / 29d), "Europe/London", out, err));
+		EXPECT_EQ(1, is_business_day_command({ arg, "2026-12-28" }, _noon(2026y / December / 29d), "Europe/London", out, err));
+		EXPECT_EQ(1, is_business_day_command({ "2026-12-28", arg }, _noon(2026y / December / 29d), "Europe/London", out, err)); // in any order
 		EXPECT_TRUE(out.str().empty());
 		EXPECT_TRUE(err.str().empty());
 	}
@@ -187,7 +187,7 @@ TEST(is_business_day_command, quiet_error)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(2, is_business_day_command({ "-q", "2026-02-30" }, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(2, is_business_day_command({ "-q", "2026-02-30" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
 	EXPECT_EQ("is-business-day: not a date (yyyy-mm-dd): 2026-02-30\n", err.str());
 }
@@ -200,7 +200,7 @@ TEST(is_business_day_command, calendar)
 		auto out = ostringstream{};
 		auto err = ostringstream{};
 
-		EXPECT_EQ(1, is_business_day_command(args, _noon(2026y / December / 29d), out, err));
+		EXPECT_EQ(1, is_business_day_command(args, _noon(2026y / December / 29d), "Europe/London", out, err));
 		EXPECT_EQ("false\n", out.str());
 		EXPECT_TRUE(err.str().empty());
 	}
@@ -208,8 +208,49 @@ TEST(is_business_day_command, calendar)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(0, is_business_day_command({ "2026-01-02" }, _noon(2026y / December / 29d), out, err)); // Europe/London by default
+	EXPECT_EQ(0, is_business_day_command({ "2026-01-02" }, _noon(2026y / December / 29d), "Europe/London", out, err)); // Europe/London, as the time zone of the machine
 	EXPECT_EQ("true\n", out.str());
+}
+
+TEST(is_business_day_command, local_time_zone)
+{
+	// without --calendar, the calendar named as the time zone of the machine
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	// Epiphany (January 6) is a public holiday in Sweden, but not in England and Wales
+	EXPECT_EQ(1, is_business_day_command({ "2026-01-06" }, _noon(2026y / December / 29d), "Europe/Stockholm", out, err));
+	EXPECT_EQ("false\n", out.str());
+	out.str({});
+	EXPECT_EQ(0, is_business_day_command({ "2026-01-06" }, _noon(2026y / December / 29d), "Europe/London", out, err));
+	EXPECT_EQ("true\n", out.str());
+	out.str({});
+	EXPECT_EQ(0, is_business_day_command({ "--calendar", "Europe/London", "2026-01-02" }, _noon(2026y / December / 29d), "Asia/Tokyo", out, err)); // --calendar wins
+	EXPECT_EQ("true\n", out.str());
+}
+
+TEST(is_business_day_command, local_time_zone_not_a_calendar)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({}, _noon(2026y / December / 29d), "Etc/UTC", out, err)); // e.g. a server
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("is-business-day: the time zone of this machine, Etc/UTC, is not the name of a calendar, so give one (--calendar NAME)\n", err.str());
+}
+
+TEST(is_business_day_command, local_time_zone_not_known)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({}, _noon(2026y / December / 29d), "", out, err));
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("is-business-day: the time zone of this machine is not known, so give a calendar (--calendar NAME)\n", err.str());
+
+	err.str({});
+	EXPECT_EQ(0, is_business_day_command({ "--calendar", "Europe/London" }, _noon(2026y / December / 29d), "", out, err)); // fine with --calendar
+	EXPECT_TRUE(err.str().empty());
 }
 
 TEST(is_business_day_command, calendar_today)
@@ -218,7 +259,7 @@ TEST(is_business_day_command, calendar_today)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(0, is_business_day_command({ "--calendar", "Asia/Tokyo" }, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(0, is_business_day_command({ "--calendar", "Asia/Tokyo" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_EQ("true\n", out.str());
 	EXPECT_TRUE(err.str().empty());
 }
@@ -230,7 +271,7 @@ TEST(is_business_day_command, calendar_without_a_time_zone)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(2, is_business_day_command({ "--calendar", "Europe/Edinburgh" }, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(2, is_business_day_command({ "--calendar", "Europe/Edinburgh" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
 	EXPECT_EQ("is-business-day: no time zone called Europe/Edinburgh, so today is not known: give a date (yyyy-mm-dd)\n", err.str());
 }
@@ -241,7 +282,7 @@ TEST(is_business_day_command, unknown_calendar)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(2, is_business_day_command({ "--calendar", "Europe/Lodnon", "2026-12-29" }, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(2, is_business_day_command({ "--calendar", "Europe/Lodnon", "2026-12-29" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
 	EXPECT_EQ("is-business-day: unknown calendar: Europe/Lodnon\n", err.str());
 }
@@ -252,7 +293,7 @@ TEST(is_business_day_command, unknown_calendar_today)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(2, is_business_day_command({ "--calendar", "Europe/Lodnon" }, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(2, is_business_day_command({ "--calendar", "Europe/Lodnon" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_EQ("is-business-day: unknown calendar: Europe/Lodnon\n", err.str());
 }
 
@@ -263,7 +304,7 @@ TEST(is_business_day_command, calendar_without_a_name)
 		auto out = ostringstream{};
 		auto err = ostringstream{};
 
-		EXPECT_EQ(2, is_business_day_command(args, _noon(2026y / December / 29d), out, err));
+		EXPECT_EQ(2, is_business_day_command(args, _noon(2026y / December / 29d), "Europe/London", out, err));
 		EXPECT_TRUE(out.str().empty());
 		EXPECT_EQ("is-business-day: --calendar needs a calendar name\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]\n", err.str());
 	}
@@ -274,7 +315,7 @@ TEST(is_business_day_command, calendar_twice)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(2, is_business_day_command({ "--calendar", "Europe/London", "--calendar", "Europe/Edinburgh", "2026-01-02" }, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(2, is_business_day_command({ "--calendar", "Europe/London", "--calendar", "Europe/Edinburgh", "2026-01-02" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
 	EXPECT_EQ("is-business-day: --calendar given more than once\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]\n", err.str());
 }
@@ -286,7 +327,7 @@ TEST(is_business_day_command, help)
 		auto out = ostringstream{};
 		auto err = ostringstream{};
 
-		EXPECT_EQ(0, is_business_day_command({ arg }, _noon(2026y / December / 29d), out, err));
+		EXPECT_EQ(0, is_business_day_command({ arg }, _noon(2026y / December / 29d), "Europe/London", out, err));
 		EXPECT_TRUE(out.str().starts_with("usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]\n"));
 		EXPECT_NE(string::npos, out.str().find("Europe/London"));
 		EXPECT_TRUE(err.str().empty());
@@ -298,7 +339,7 @@ TEST(is_business_day_command, help_with_a_date)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(0, is_business_day_command({ "2026-12-28", "--help" }, _noon(2026y / December / 29d), out, err)); // help, not an answer
+	EXPECT_EQ(0, is_business_day_command({ "2026-12-28", "--help" }, _noon(2026y / December / 29d), "Europe/London", out, err)); // help, not an answer
 	EXPECT_TRUE(out.str().starts_with("usage:"));
 }
 
@@ -307,7 +348,7 @@ TEST(is_business_day_command, unknown_option)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(2, is_business_day_command({ "--weekend" }, _noon(2026y / December / 29d), out, err));
+	EXPECT_EQ(2, is_business_day_command({ "--weekend" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
 	EXPECT_EQ("is-business-day: unknown option: --weekend\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]\n", err.str());
 }
@@ -315,5 +356,5 @@ TEST(is_business_day_command, unknown_option)
 
 TEST(today, ok)
 {
-	EXPECT_TRUE(today(default_calendar_name, system_clock::now()).ok());
+	EXPECT_TRUE(today("Europe/London", system_clock::now()).ok());
 }

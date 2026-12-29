@@ -29,9 +29,28 @@
 
 
 
+// the name of the time zone of this machine (e.g. Europe/London), empty if it is not known;
+// libc++ (Apple clang on macOS) does not have std::chrono::current_zone yet (see today in is_business_day.h)
+static auto _local_time_zone() -> std::string
+{
+#if defined(__cpp_lib_chrono) && __cpp_lib_chrono >= 201907L
+	try
+	{
+		return std::string{ std::chrono::current_zone()->name() };
+	}
+	catch (...)
+	{
+		return {};
+	}
+#else
+	return {};
+#endif
+}
+
+
 int main(int argc, char* argv[])
 {
 	const auto args = std::vector<std::string>(argv + 1, argv + argc);
 
-	return is_business_day_command(args, std::chrono::system_clock::now(), std::cout, std::cerr);
+	return is_business_day_command(args, std::chrono::system_clock::now(), _local_time_zone(), std::cout, std::cerr);
 }

@@ -20,7 +20,7 @@ The following functions are currently implemented:
 
 ## Command line
 
-`is-business-day [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]` (`is-business-day --help` for more) says whether a day is a business day in a calendar, by default London (Europe/London: the bank holidays in England and Wales).
+`is-business-day [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]` (`is-business-day --help` for more) says whether a day is a business day in a calendar: the one named as the time zone of the machine (e.g. Europe/London: the bank holidays in England and Wales), unless `--calendar` gives another.
 Without a date it is today, the date in the calendar's time zone, e.g.
 
 ```
@@ -29,7 +29,7 @@ is-business-day 2026-12-28
 is-business-day --calendar Europe/Edinburgh 2026-01-02
 ```
 
-The name of a calendar is a time zone name where there is one; for the calendars whose names are not (e.g. Europe/Edinburgh), today is not known, so a date has to be given.
+If the time zone of the machine is not the name of a calendar (e.g. UTC, as on many servers), or is not known (on macOS, whose C++ library does not give it yet), `--calendar` is needed. The name of a calendar is a time zone name where there is one; for the calendars whose names are not (e.g. Europe/Edinburgh), today is not known, so a date has to be given.
 The calendar is the one known today, so for a past day it includes the holidays announced since.
 It prints `true` or `false` (nothing with `-q`), and its exit code says the same, as `grep -q`, `test` and `diff` do:
 
@@ -42,24 +42,24 @@ It prints `true` or `false` (nothing with `-q`), and its exit code says the same
 So a scheduled job can skip what is only needed on business days. For example, in a crontab, to run a report at 7am on business days only:
 
 ```
-0 7 * * *  is-business-day -q && /path/to/run-report
+0 7 * * *  is-business-day -q --calendar Europe/London && /path/to/run-report
 ```
 
 Here cron runs every day (`* * *`) and is only there for the time of day: `is-business-day` decides both the weekends and the bank holidays.
 Cron can also skip the weekends itself, leaving only the bank holidays to `is-business-day`:
 
 ```
-0 7 * * 1-5  is-business-day -q && /path/to/run-report
+0 7 * * 1-5  is-business-day -q --calendar Europe/London && /path/to/run-report
 ```
 
 This gives the same days for London, but the first version is simpler, and it stays right for a calendar whose weekend is not Saturday and Sunday.
 
-As `&&` runs the report only for exit code 0, an error (2) skips it too. If cron does not run in London time, the time of day (7am) is in the time zone of the machine, but the business day is still the one in London.
+As `&&` runs the report only for exit code 0, an error (2) skips it too. The calendar is given, as the machines which run cron are often on UTC, which is not a calendar. If cron does not run in London time, the time of day (7am) is in the time zone of the machine, but the business day is still the one in London.
 
 The same in PowerShell (e.g. for the Windows Task Scheduler):
 
 ```
-is-business-day -q
+is-business-day -q --calendar Europe/London
 if ($LASTEXITCODE -eq 0) { & C:\path\to\run-report.exe }
 ```
 

@@ -1,7 +1,7 @@
 # runs is-business-day (passed in as EXECUTABLE) and checks that it prints true with exit code 0, or false with exit code 1
 
 execute_process(
-  COMMAND ${EXECUTABLE}
+  COMMAND ${EXECUTABLE} --calendar Europe/London # not the time zone of the machine, which might not be a calendar (e.g. UTC on a CI runner)
   RESULT_VARIABLE result
   OUTPUT_VARIABLE output
   ERROR_VARIABLE error

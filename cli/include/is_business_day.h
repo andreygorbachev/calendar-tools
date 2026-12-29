@@ -23,7 +23,7 @@
 #pragma once
 
 // is-business-day [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]: is the day (today, if no day is given) a business day in the calendar
-// (Europe/London, if no calendar is given)? (is-business-day --help says more)
+// (the one named as the time zone of this machine, if no calendar is given)? (is-business-day --help says more)
 // it prints true or false (nothing with --quiet), and the exit code says the same, so that it can be used in scripts (e.g. is-business-day -q && run-report):
 // 0 - a business day, 1 - not a business day, 2 - an error (e.g. a wrong date, an unknown calendar, or a day outside the calendar)
 // (as grep -q, test, diff and cmp do); errors go to err, after the name of the program (as grep: ...)
@@ -47,9 +47,6 @@
 
 
 
-inline constexpr auto default_calendar_name = std::string_view{ "Europe/London" };
-
-
 inline constexpr auto is_business_day_name = std::string_view{ "is-business-day" };
 
 inline constexpr auto is_business_day_usage = std::string_view{ "usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]\n" };
@@ -57,7 +54,8 @@ inline constexpr auto is_business_day_usage = std::string_view{ "usage: is-busin
 inline constexpr auto is_business_day_help = std::string_view{
 	"\n"
 	"Says whether a day (today, if none is given) is a business day in a calendar\n"
-	"(Europe/London, the bank holidays in England and Wales, if none is given).\n"
+	"(if none is given, the one named as the time zone of this machine, e.g. Europe/London,\n"
+	"the bank holidays in England and Wales).\n"
 	"The calendar is the one known today, so for a past day it includes the holidays announced since.\n"
 	"Today is the date in the calendar's time zone, as its name is a time zone name\n"
 	"(for a calendar whose name is not one, e.g. Europe/Edinburgh, give a date).\n"
@@ -73,7 +71,7 @@ inline constexpr auto is_business_day_help = std::string_view{
 	"  --calendar NAME  the calendar (e.g. Europe/Edinburgh); also --calendar=NAME\n"
 	"\n"
 	"e.g. in a crontab, to run a report at 7am on business days only:\n"
-	"  0 7 * * *  is-business-day -q && /path/to/run-report\n"
+	"  0 7 * * *  is-business-day -q --calendar Europe/London && /path/to/run-report\n"
 };
 
 
@@ -142,11 +140,13 @@ inline auto is_business_day(
 }
 
 
-// the command: args are its arguments (without the name of the program), now is the time it is run at
+// the command: args are its arguments (without the name of the program), now is the time it is run at,
+// and local_time_zone is the name of the time zone of the machine (empty if not known), the calendar if none is given
 // (the calendar is the one known today, so for a past day it includes the holidays announced since)
 inline auto is_business_day_command(
 	const std::vector<std::string>& args,
 	const std::chrono::system_clock::time_point now,
+	const std::string_view local_time_zone,
 	std::ostream& out,
 	std::ostream& err
 ) -> int
@@ -205,7 +205,13 @@ inline auto is_business_day_command(
 			date = *arg;
 	}
 
-	const auto name = calendar_name ? std::string_view{ *calendar_name } : default_calendar_name;
+	if (!calendar_name && local_time_zone.empty())
+	{
+		err << is_business_day_name << ": the time zone of this machine is not known, so give a calendar (--calendar NAME)" << '\n';
+		return 2;
+	}
+
+	const auto name = calendar_name ? std::string_view{ *calendar_name } : local_time_zone;
 
 	const auto utc_today = std::chrono::year_month_day{ std::chrono::floor<std::chrono::days>(now) };
 
@@ -216,7 +222,10 @@ inline auto is_business_day_command(
 	}
 	catch (const std::exception&)
 	{
-		err << is_business_day_name << ": unknown calendar: " << name << '\n'; // rather than the registry's own message
+		if (calendar_name)
+			err << is_business_day_name << ": unknown calendar: " << name << '\n'; // rather than the registry's own message
+		else
+			err << is_business_day_name << ": the time zone of this machine, " << name << ", is not the name of a calendar, so give one (--calendar NAME)" << '\n';
 		return 2;
 	}
 
