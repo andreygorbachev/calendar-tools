@@ -20,7 +20,7 @@ The following functions are currently implemented:
 
 ## Command line
 
-`is-business-day [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]` (`is-business-day --help` for more) says whether a day is a business day in a calendar: the one named as the time zone of the machine (e.g. Europe/London: the bank holidays in England and Wales), unless `--calendar` gives another.
+`is-business-day [-q | --quiet] [--calendar NAME] [--as-of yyyy-mm-dd] [yyyy-mm-dd]` (`is-business-day --help` for more) says whether a day is a business day in a calendar: the one named as the time zone of the machine (e.g. Europe/London: the bank holidays in England and Wales), unless `--calendar` gives another.
 Without a date it is today, the date in the calendar's time zone, e.g.
 
 ```
@@ -30,7 +30,15 @@ is-business-day --calendar Europe/Edinburgh 2026-01-02
 ```
 
 If the time zone of the machine is not the name of a calendar (e.g. UTC, as on many servers), or is not known (on macOS, whose C++ library does not give it yet), `--calendar` is needed. The name of a calendar is a time zone name where there is one; for the calendars whose names are not (e.g. Europe/Edinburgh), today is not known, so a date has to be given.
-The calendar is the one known today, so for a past day it includes the holidays announced since.
+The calendar is the one known today, so for a past day it includes the holidays announced since; `--as-of` gives the calendar as it was known on another day, e.g. to get again exactly the answer a job got then.
+The bank holiday for the State Funeral of Queen Elizabeth II (19 September 2022) was announced on 10 September 2022:
+
+```
+is-business-day --calendar Europe/London --as-of 2022-09-09 2022-09-19   # true
+is-business-day --calendar Europe/London --as-of 2022-09-10 2022-09-19   # false
+```
+
+For interactive use the defaults (the calendar of the machine's time zone, today, the calendar known today) are convenient; a script can give everything explicitly.
 It prints `true` or `false` (nothing with `-q`), and its exit code says the same, as `grep -q`, `test` and `diff` do:
 
 | Exit code | Meaning |
@@ -63,4 +71,4 @@ is-business-day -q --calendar Europe/London
 if ($LASTEXITCODE -eq 0) { & C:\path\to\run-report.exe }
 ```
 
-To come: a list of the calendars, several calendars combined, an as-of date (to use the calendar as it was known on that date), and a calendar from an ICS file.
+To come: a list of the calendars, several calendars combined, and a calendar from an ICS file.
