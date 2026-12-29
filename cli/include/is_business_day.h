@@ -22,11 +22,12 @@
 
 #pragma once
 
-// is-business-day [-q | --quiet] [yyyy-mm-dd]: is the day (today, if no day is given) a business day in London? (is-business-day --help says more)
+// is-business-day [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]: is the day (today, if no day is given) a business day in the calendar
+// (Europe/London, if no calendar is given)? (is-business-day --help says more)
 // it prints true or false (nothing with --quiet), and the exit code says the same, so that it can be used in scripts (e.g. is-business-day -q && run-report):
-// 0 - a business day, 1 - not a business day, 2 - an error (e.g. a wrong date, or a day outside the calendar)
+// 0 - a business day, 1 - not a business day, 2 - an error (e.g. a wrong date, an unknown calendar, or a day outside the calendar)
 // (as grep -q, test, diff and cmp do); errors go to err, after the name of the program (as grep: ...)
-// (the logic is here, rather than in main, so that it can be tested with given arguments and a given today)
+// (the logic is here, rather than in main, so that it can be tested with given arguments and a given time)
 
 #include <parse.h>
 
@@ -39,47 +40,49 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <optional>
 #include <algorithm>
 #include <exception>
 #include <stdexcept>
 
 
 
-inline constexpr auto default_calendar_name = "Europe/London";
+inline constexpr auto default_calendar_name = std::string_view{ "Europe/London" };
 
 
 inline constexpr auto is_business_day_name = std::string_view{ "is-business-day" };
 
-inline constexpr auto is_business_day_usage = std::string_view{ "usage: is-business-day [-h | --help] [-q | --quiet] [yyyy-mm-dd]\n" };
+inline constexpr auto is_business_day_usage = std::string_view{ "usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]\n" };
 
 inline constexpr auto is_business_day_help = std::string_view{
 	"\n"
-	"Says whether a day (today, if none is given) is a business day in London\n"
-	"(Europe/London: the bank holidays in England and Wales).\n"
-	"Today is the date in London, and the calendar is the one known today,\n"
-	"so for a past day it includes the bank holidays announced since.\n"
+	"Says whether a day (today, if none is given) is a business day in a calendar\n"
+	"(Europe/London, the bank holidays in England and Wales, if none is given).\n"
+	"The calendar is the one known today, so for a past day it includes the holidays announced since.\n"
+	"Today is the date in the calendar's time zone, as its name is a time zone name\n"
+	"(for a calendar whose name is not one, e.g. Europe/Edinburgh, give a date).\n"
 	"\n"
 	"It prints true or false, and the exit code says the same:\n"
 	"  0  a business day\n"
 	"  1  not a business day\n"
-	"  2  an error (e.g. not a date)\n"
+	"  2  an error (e.g. not a date, or an unknown calendar)\n"
 	"\n"
 	"options:\n"
-	"  -h, --help   print this help\n"
-	"  -q, --quiet  print nothing (only the exit code says it; errors are still printed)\n"
+	"  -h, --help       print this help\n"
+	"  -q, --quiet      print nothing (only the exit code says it; errors are still printed)\n"
+	"  --calendar NAME  the calendar (e.g. Europe/Edinburgh); also --calendar=NAME\n"
 	"\n"
 	"e.g. in a crontab, to run a report at 7am on business days only:\n"
 	"  0 7 * * *  is-business-day -q && /path/to/run-report\n"
 };
 
 
-// today in the given time zone (the name of a calendar is a time zone name);
+// today at the given time, in the time zone of the given name (the name of a calendar is a time zone name);
+// throws std::runtime_error if there is no time zone of that name;
 // the time zone database is in MSVC STL and libstdc++, but not yet complete in libc++ (Apple clang on macOS),
 // which does not define __cpp_lib_chrono as 201907L until it is (as in calendar's ICS example), so there today is the day in UTC
-inline auto today(const char* const time_zone) -> std::chrono::year_month_day
+inline auto today(const std::string_view time_zone, const std::chrono::system_clock::time_point now) -> std::chrono::year_month_day
 {
-	const auto now = std::chrono::system_clock::now();
-
 #if defined(__cpp_lib_chrono) && __cpp_lib_chrono >= 201907L
 	const auto local = std::chrono::zoned_time{ time_zone, now }.get_local_time();
 	return std::chrono::year_month_day{ std::chrono::floor<std::chrono::days>(local) };
@@ -90,21 +93,31 @@ inline auto today(const char* const time_zone) -> std::chrono::year_month_day
 }
 
 
-// prints the answer for the given day to out (unless quiet) or an error to err, and returns the exit code;
+// prints the answer for the given day in the given calendar to out (unless quiet) or an error to err, and returns the exit code;
 // the calendar is the one known on as_of_date (e.g. a bank holiday announced after it is not there)
 inline auto is_business_day(
 	const std::chrono::year_month_day& day,
 	const std::chrono::year_month_day& as_of_date,
+	const std::string_view calendar_name,
 	std::ostream& out,
 	std::ostream& err,
 	const bool quiet = false
 ) -> int
 {
+	const gregorian::calendar* cal = nullptr;
 	try
 	{
-		const auto& cal = gregorian::static_data::locate_calendar(default_calendar_name, as_of_date);
+		cal = &gregorian::static_data::locate_calendar(calendar_name, as_of_date);
+	}
+	catch (const std::exception&)
+	{
+		err << is_business_day_name << ": unknown calendar: " << calendar_name << '\n'; // rather than the registry's own message
+		return 2;
+	}
 
-		const auto result = cal.is_business_day(day);
+	try
+	{
+		const auto result = cal->is_business_day(day);
 
 		if (!quiet)
 			out << std::boolalpha << result << '\n';
@@ -129,11 +142,11 @@ inline auto is_business_day(
 }
 
 
-// the command: args are its arguments (without the name of the program), today is the day it is run on
-// (the calendar is the one known today, so for a past day it includes the bank holidays announced since)
+// the command: args are its arguments (without the name of the program), now is the time it is run at
+// (the calendar is the one known today, so for a past day it includes the holidays announced since)
 inline auto is_business_day_command(
 	const std::vector<std::string>& args,
-	const std::chrono::year_month_day& today,
+	const std::chrono::system_clock::time_point now,
 	std::ostream& out,
 	std::ostream& err
 ) -> int
@@ -146,14 +159,41 @@ inline auto is_business_day_command(
 	}
 
 	auto quiet = false;
-	auto date = static_cast<const std::string*>(nullptr);
-	for (const auto& arg : args)
+	auto calendar_name = std::optional<std::string>{};
+	auto date = std::optional<std::string>{};
+	for (auto arg = args.cbegin(); arg != args.cend(); ++arg)
 	{
-		if (arg == "-q" || arg == "--quiet")
+		if (*arg == "-q" || *arg == "--quiet")
 			quiet = true;
-		else if (arg.starts_with('-'))
+		else if (*arg == "--calendar" || arg->starts_with("--calendar="))
 		{
-			err << is_business_day_name << ": unknown option: " << arg << '\n' << is_business_day_usage;
+			if (calendar_name)
+			{
+				err << is_business_day_name << ": --calendar given more than once" << '\n' << is_business_day_usage;
+				return 2;
+			}
+
+			if (*arg == "--calendar")
+			{
+				if (std::next(arg) == args.cend())
+				{
+					err << is_business_day_name << ": --calendar needs a calendar name" << '\n' << is_business_day_usage;
+					return 2;
+				}
+				calendar_name = *++arg;
+			}
+			else
+				calendar_name = arg->substr(std::string_view{ "--calendar=" }.size());
+
+			if (calendar_name->empty())
+			{
+				err << is_business_day_name << ": --calendar needs a calendar name" << '\n' << is_business_day_usage;
+				return 2;
+			}
+		}
+		else if (arg->starts_with('-'))
+		{
+			err << is_business_day_name << ": unknown option: " << *arg << '\n' << is_business_day_usage;
 			return 2;
 		}
 		else if (date)
@@ -162,10 +202,43 @@ inline auto is_business_day_command(
 			return 2;
 		}
 		else
-			date = &arg;
+			date = *arg;
 	}
 
-	auto day = today;
+	const auto name = calendar_name ? std::string_view{ *calendar_name } : default_calendar_name;
+
+	const auto utc_today = std::chrono::year_month_day{ std::chrono::floor<std::chrono::days>(now) };
+
+	// an unknown calendar first, so that it is not reported as a missing time zone
+	try
+	{
+		static_cast<void>(gregorian::static_data::locate_calendar(name, utc_today));
+	}
+	catch (const std::exception&)
+	{
+		err << is_business_day_name << ": unknown calendar: " << name << '\n'; // rather than the registry's own message
+		return 2;
+	}
+
+	// today in the calendar's time zone: needed for the as-of date, and as the day if none is given
+	auto as_of_date = std::chrono::year_month_day{};
+	try
+	{
+		as_of_date = today(name, now);
+	}
+	catch (const std::exception&)
+	{
+		if (!date)
+		{
+			err << is_business_day_name << ": no time zone called " << name << ", so today is not known: give a date (yyyy-mm-dd)" << '\n';
+			return 2;
+		}
+
+		// with a date given, the calendar known today in UTC is good enough (a holiday announced in the last hours would rarely matter)
+		as_of_date = utc_today;
+	}
+
+	auto day = as_of_date;
 	if (date)
 	{
 		try
@@ -179,5 +252,5 @@ inline auto is_business_day_command(
 		}
 	}
 
-	return is_business_day(day, today, out, err, quiet);
+	return is_business_day(day, as_of_date, name, out, err, quiet);
 }

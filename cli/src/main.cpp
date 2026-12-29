@@ -25,6 +25,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <chrono>
 
 
 
@@ -32,5 +33,5 @@ int main(int argc, char* argv[])
 {
 	const auto args = std::vector<std::string>(argv + 1, argv + argc);
 
-	return is_business_day_command(args, today(default_calendar_name), std::cout, std::cerr);
+	return is_business_day_command(args, std::chrono::system_clock::now(), std::cout, std::cerr);
 }

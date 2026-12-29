@@ -20,22 +20,24 @@ The following functions are currently implemented:
 
 ## Command line
 
-`is-business-day [-q | --quiet] [yyyy-mm-dd]` (`is-business-day --help` for more) says whether a day is a business day in London (Europe/London: the bank holidays in England and Wales).
-Without a date it is today (the date in London), e.g.
+`is-business-day [-q | --quiet] [--calendar NAME] [yyyy-mm-dd]` (`is-business-day --help` for more) says whether a day is a business day in a calendar, by default London (Europe/London: the bank holidays in England and Wales).
+Without a date it is today, the date in the calendar's time zone, e.g.
 
 ```
 is-business-day
 is-business-day 2026-12-28
+is-business-day --calendar Europe/Edinburgh 2026-01-02
 ```
 
-The calendar is the one known today, so for a past day it includes the bank holidays announced since.
+The name of a calendar is a time zone name where there is one; for the calendars whose names are not (e.g. Europe/Edinburgh), today is not known, so a date has to be given.
+The calendar is the one known today, so for a past day it includes the holidays announced since.
 It prints `true` or `false` (nothing with `-q`), and its exit code says the same, as `grep -q`, `test` and `diff` do:
 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | a business day |
 | 1 | not a business day |
-| 2 | an error (e.g. not a date), with a message on stderr, e.g. `is-business-day: not a date (yyyy-mm-dd): 2026-02-30` |
+| 2 | an error (e.g. not a date, or an unknown calendar), with a message on stderr, e.g. `is-business-day: not a date (yyyy-mm-dd): 2026-02-30` |
 
 So a scheduled job can skip what is only needed on business days. For example, in a crontab, to run a report at 7am on business days only:
 
@@ -61,4 +63,4 @@ is-business-day -q
 if ($LASTEXITCODE -eq 0) { & C:\path\to\run-report.exe }
 ```
 
-To come: another calendar (instead of London), an as-of date (to use the calendar as it was known on that date), and a calendar from an ICS file.
+To come: a list of the calendars, several calendars combined, an as-of date (to use the calendar as it was known on that date), and a calendar from an ICS file.
