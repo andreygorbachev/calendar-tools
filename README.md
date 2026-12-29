@@ -20,7 +20,7 @@ The following functions are currently implemented:
 
 ## Command line
 
-`is-business-day [-q | --quiet] [--calendar NAME] [--as-of yyyy-mm-dd] [yyyy-mm-dd]` (`is-business-day --help` for more) says whether a day is a business day in a calendar: the one named as the time zone of the machine (e.g. Europe/London: the bank holidays in England and Wales), unless `--calendar` gives another.
+`is-business-day [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]` (`is-business-day --help` for more) says whether a day is a business day in a calendar: the one named as the time zone of the machine (e.g. Europe/London: the bank holidays in England and Wales), unless `--calendar` gives another.
 Without a date it is today, the date in the calendar's time zone, e.g.
 
 ```
@@ -37,6 +37,15 @@ The bank holiday for the State Funeral of Queen Elizabeth II (19 September 2022)
 is-business-day --calendar Europe/London --as-of 2022-09-09 2022-09-19   # true
 is-business-day --calendar Europe/London --as-of 2022-09-10 2022-09-19   # false
 ```
+
+`--calendar` can be given more than once. By default the day is then a business day if it is one in any of the calendars (as for AONIA, which is published when banks are open in Sydney or Melbourne); `--combine all` asks for a business day in all of them:
+
+```
+is-business-day --calendar Australia/Sydney --calendar Australia/Melbourne 2026-03-09                # true: Labour Day in Victoria only
+is-business-day --calendar Australia/Sydney --calendar Australia/Melbourne --combine all 2026-03-09  # false
+```
+
+Without a date, today has to be the same day in the time zones of all the calendars.
 
 For interactive use the defaults (the calendar of the machine's time zone, today, the calendar known today) are convenient; a script can give everything explicitly.
 It prints `true` or `false` (nothing with `-q`), and its exit code says the same, as `grep -q`, `test` and `diff` do:
@@ -71,4 +80,4 @@ is-business-day -q --calendar Europe/London
 if ($LASTEXITCODE -eq 0) { & C:\path\to\run-report.exe }
 ```
 
-To come: a list of the calendars, several calendars combined, and a calendar from an ICS file.
+To come: a calendar from an ICS file.
