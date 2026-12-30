@@ -35,7 +35,7 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 
-add_subdirectory(parser) # reading dates (and later calendars, e.g. from ICS files) from text, for c_api and cli
+add_subdirectory(parser) # reading dates and calendars (from ICS files) from text, for c_api and cli
 add_subdirectory(c_api) # the C API (a DLL), used by the Excel add-in in excel/
 add_subdirectory(cli) # command line tools (e.g. is-business-day)
 add_subdirectory(excel) # a script to try the Excel add-in with its example (Windows only)
