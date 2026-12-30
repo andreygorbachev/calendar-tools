@@ -52,3 +52,12 @@ extern "C" CALENDAR_TOOLS_API int CountBusinessDays(
 	const char* calendar,
 	int* result
 ) noexcept;
+
+
+// the message of the last call which failed on this thread (each thread keeps its own, as errno does), copied into buffer
+// (at most size - 1 characters and a terminating '\0', so a longer message is cut short); an empty string if no call failed yet;
+// returns Failure if there is no buffer to copy into (buffer is null or size is not positive)
+extern "C" CALENDAR_TOOLS_API int GetLastErrorMessage(
+	char* buffer,
+	int size
+) noexcept;

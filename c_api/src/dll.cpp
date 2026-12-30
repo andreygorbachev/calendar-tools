@@ -31,6 +31,12 @@
 
 #include <static_data.h>
 
+#include <string>
+#include <cstring>
+#include <cstddef>
+#include <algorithm>
+#include <exception>
+
 using namespace gregorian::util;
 using namespace gregorian::static_data;
 
@@ -39,6 +45,28 @@ using namespace gregorian::static_data;
 // Dates are passed in as strings in ISO 8601 format
 // Functions return 0 if successful, otherwise -1.
 // Output is via the last parameter (e.g. result) passed by pointer.
+// If a function fails, GetLastErrorMessage gives the reason (the message of the exception).
+
+
+
+// the message of the last call which failed, one for each thread (so a call on another thread can not change it before it is read)
+thread_local auto t_last_error_message = std::string{};
+
+static void _set_last_error_message() noexcept
+{
+	try
+	{
+		throw; // the exception being handled, to get its message
+	}
+	catch (const std::exception& e)
+	{
+		try { t_last_error_message = e.what(); } catch (...) { t_last_error_message.clear(); }
+	}
+	catch (...)
+	{
+		t_last_error_message = "unknown error"; // short enough not to allocate
+	}
+}
 
 
 
@@ -50,6 +78,7 @@ extern "C" CALENDAR_TOOLS_API int SetAsOfDate(const char* date) noexcept
 	}
 	catch (...)
 	{
+		_set_last_error_message();
 		return Failure;
 	}
 
@@ -72,6 +101,7 @@ extern "C" CALENDAR_TOOLS_API int IsBusinessDay(
 	}
 	catch (...)
 	{
+		_set_last_error_message();
 		return Failure;
 	}
 
@@ -95,8 +125,25 @@ extern "C" CALENDAR_TOOLS_API int CountBusinessDays(
 	}
 	catch (...)
 	{
+		_set_last_error_message();
 		return Failure;
 	}
+
+	return Success;
+}
+
+
+extern "C" CALENDAR_TOOLS_API int GetLastErrorMessage(
+	char* buffer,
+	int size
+) noexcept
+{
+	if (!buffer || size <= 0)
+		return Failure;
+
+	const auto n = std::min(t_last_error_message.size(), static_cast<std::size_t>(size - 1));
+	std::memcpy(buffer, t_last_error_message.data(), n);
+	buffer[n] = '\0';
 
 	return Success;
 }

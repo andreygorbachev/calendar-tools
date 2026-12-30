@@ -41,12 +41,35 @@ class calendar_tools_test(unittest.TestCase):
         self.assertFalse(calendar_tools.is_business_day(datetime.date(2026, 1, 2), "Europe/Edinburgh")) # 2nd January
 
     def test_is_business_day_errors(self):
-        with self.assertRaises(calendar_tools.CalendarError):
+        with self.assertRaisesRegex(calendar_tools.CalendarError, "^0001-05-01 is not between "):
             calendar_tools.is_business_day(datetime.date(1, 5, 1), "Europe/London") # outside the calendar
-        with self.assertRaises(calendar_tools.CalendarError):
+        with self.assertRaisesRegex(calendar_tools.CalendarError, "^9999-05-01 is not between "):
             calendar_tools.is_business_day(datetime.date(9999, 5, 1), "Europe/London")
-        with self.assertRaises(calendar_tools.CalendarError):
-            calendar_tools.is_business_day(datetime.date(2023, 5, 2), "Europe/Nowhere") # unknown calendar
+        with self.assertRaisesRegex(calendar_tools.CalendarError, "^unknown calendar: Europe/Nowhere$"):
+            calendar_tools.is_business_day(datetime.date(2023, 5, 2), "Europe/Nowhere")
+
+    def test_calendar_error(self):
+        # a ValueError, as every failure is from a wrong argument
+        with self.assertRaises(ValueError):
+            calendar_tools.is_business_day(datetime.date(2023, 5, 2), "Europe/Nowhere")
+
+    def test_calendar_error_threads(self):
+        # each thread gets the message of its own call
+        import threading
+        messages = {}
+        def fail(name):
+            for _ in range(100):
+                try:
+                    calendar_tools.is_business_day(datetime.date(2023, 5, 2), name)
+                except calendar_tools.CalendarError as e:
+                    if str(e) != f"unknown calendar: {name}":
+                        messages[name] = str(e)
+        threads = [threading.Thread(target=fail, args=(f"Europe/Nowhere{i}",)) for i in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual({}, messages)
 
     def test_count_business_days(self):
         self.assertEqual(0, calendar_tools.count_business_days(datetime.date(2023, 5, 1), datetime.date(2023, 5, 1), "Europe/London"))
@@ -66,8 +89,8 @@ class calendar_tools_test(unittest.TestCase):
 
     def test_set_as_of_date_before_the_calendar(self):
         calendar_tools.set_as_of_date(datetime.date(1900, 1, 1))
-        with self.assertRaises(calendar_tools.CalendarError):
-            calendar_tools.is_business_day(datetime.date(2023, 5, 2), "Europe/London") # no version of the calendar as of then
+        with self.assertRaisesRegex(calendar_tools.CalendarError, "^no version of the calendar Europe/London as of 1900-01-01$"):
+            calendar_tools.is_business_day(datetime.date(2023, 5, 2), "Europe/London")
 
     def test_not_a_date(self):
         with self.assertRaises(TypeError):

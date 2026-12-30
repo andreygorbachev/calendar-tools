@@ -25,6 +25,9 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+#include <thread>
+
 
 
 // not sure how to test SetAsOfDate
@@ -61,4 +64,66 @@ TEST(dll, CountBusinessDays)
 	EXPECT_EQ(21, result);
 
 	EXPECT_EQ(Failure, CountBusinessDays("2023-05-31", "2023-04-28", "Europe/London", &result));
+}
+
+
+static auto _last_error_message() -> std::string
+{
+	char buffer[1024];
+	EXPECT_EQ(Success, GetLastErrorMessage(buffer, sizeof(buffer)));
+	return buffer;
+}
+
+TEST(dll, GetLastErrorMessage_1)
+{
+	auto result = int{};
+
+	EXPECT_EQ(Failure, IsBusinessDay("2023-05-02", "Europe/Nowhere", &result));
+	EXPECT_EQ("unknown calendar: Europe/Nowhere", _last_error_message());
+
+	EXPECT_EQ(Failure, IsBusinessDay("9999-05-01", "Europe/London", &result));
+	EXPECT_NE(std::string::npos, _last_error_message().find("9999-05-01")); // outside the calendar, which says which day
+
+	EXPECT_EQ(Failure, CountBusinessDays("2023-05-31", "2023-04-28", "Europe/London", &result));
+	EXPECT_FALSE(_last_error_message().empty());
+
+	EXPECT_EQ(Failure, SetAsOfDate("2023-02-30"));
+	EXPECT_FALSE(_last_error_message().empty());
+
+	// a call which succeeds leaves the message as it was (as errno)
+	EXPECT_EQ(Failure, IsBusinessDay("2023-05-02", "Europe/Nowhere", &result));
+	EXPECT_EQ(Success, IsBusinessDay("2023-05-02", "Europe/London", &result));
+	EXPECT_EQ("unknown calendar: Europe/Nowhere", _last_error_message());
+}
+
+TEST(dll, GetLastErrorMessage_2) // the buffer
+{
+	auto result = int{};
+	EXPECT_EQ(Failure, IsBusinessDay("2023-05-02", "Europe/Nowhere", &result));
+
+	char buffer[8];
+	EXPECT_EQ(Success, GetLastErrorMessage(buffer, sizeof(buffer)));
+	EXPECT_STREQ("unknown", buffer); // cut short, with the terminating '\0'
+
+	EXPECT_EQ(Success, GetLastErrorMessage(buffer, 1));
+	EXPECT_STREQ("", buffer);
+
+	EXPECT_EQ(Failure, GetLastErrorMessage(buffer, 0));
+	EXPECT_EQ(Failure, GetLastErrorMessage(nullptr, sizeof(buffer)));
+}
+
+TEST(dll, GetLastErrorMessage_3) // each thread has its own
+{
+	auto result = int{};
+	EXPECT_EQ(Failure, IsBusinessDay("2023-05-02", "Europe/Nowhere", &result));
+
+	auto other = std::string{};
+	std::thread{ [&other]() {
+		auto r = int{};
+		EXPECT_EQ(Failure, IsBusinessDay("2023-05-02", "Europe/Elsewhere", &r));
+		other = _last_error_message();
+	} }.join();
+
+	EXPECT_EQ("unknown calendar: Europe/Elsewhere", other);
+	EXPECT_EQ("unknown calendar: Europe/Nowhere", _last_error_message());
 }

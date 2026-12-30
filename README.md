@@ -41,7 +41,7 @@ calendar_tools.set_as_of_date(datetime.date(2022, 9, 10))
 calendar_tools.is_business_day(datetime.date(2022, 9, 19), "Europe/London")   # False
 ```
 
-The days are `datetime.date`s; an error (e.g. an unknown calendar, or a day outside the calendar) raises `calendar_tools.CalendarError`, which does not say yet which error it was (the C API returns only that it failed).
+The days are `datetime.date`s; an error (e.g. an unknown calendar, or a day outside the calendar) raises `calendar_tools.CalendarError` (a `ValueError`) with the reason, e.g. `unknown calendar: Europe/Nowhere`.
 
 ## Command line
 
