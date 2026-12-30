@@ -20,7 +20,7 @@ The following functions are currently implemented:
 
 ## Python
 
-`python/calendar_tools.py` calls the same C API as the Excel add-in, through ctypes, so it needs nothing but Python itself and the library, which it looks for in its own folder: the build puts both (with the tests) in the `python` folder of the build. For example, is today a business day in London:
+`python/calendar_tools.py` calls the same C API as the Excel add-in, through ctypes, so it needs nothing but Python itself and the library, which it looks for in its own folder: the build puts both in the `python` folder of the build (and the tests, in python/test, in its `test` folder). For example, is today a business day in London:
 
 ```python
 import datetime, zoneinfo
