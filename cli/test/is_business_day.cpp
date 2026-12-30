@@ -554,21 +554,26 @@ TEST(is_business_day_command, ics_today)
 	EXPECT_TRUE(err.str().empty());
 }
 
+#if defined(__cpp_lib_chrono) && __cpp_lib_chrono >= 201907L
 TEST(is_business_day_command, ics_today_in_the_time_zone)
 {
 	// 23:30 in UTC on the Summer bank holiday is already the next day in London (BST)
-	const auto now = sys_days{ 2025y / August / 25d } + 23h + 30min;
+	auto out = ostringstream{};
+	auto err = ostringstream{};
 
-	auto out1 = ostringstream{};
-	auto err1 = ostringstream{};
-	EXPECT_EQ(0, is_business_day_command({ "--ics", "england-and-wales.ics" }, now, "Europe/London", out1, err1));
-	EXPECT_EQ("true\n", out1.str());
+	EXPECT_EQ(0, is_business_day_command({ "--ics", "england-and-wales.ics" }, sys_days{ 2025y / August / 25d } + 23h + 30min, "Europe/London", out, err));
+	EXPECT_EQ("true\n", out.str());
+}
+#endif
 
-	// the time zone of this machine is not known: UTC
-	auto out2 = ostringstream{};
-	auto err2 = ostringstream{};
-	EXPECT_EQ(1, is_business_day_command({ "--ics", "england-and-wales.ics" }, now, "", out2, err2));
-	EXPECT_EQ("false\n", out2.str());
+TEST(is_business_day_command, ics_today_in_utc)
+{
+	// the time zone of this machine is not known, so today is the day in UTC: 23:30 in UTC on the Summer bank holiday is still that day
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(1, is_business_day_command({ "--ics", "england-and-wales.ics" }, sys_days{ 2025y / August / 25d } + 23h + 30min, "", out, err));
+	EXPECT_EQ("false\n", out.str());
 }
 
 TEST(is_business_day_command, ics_weekend)
