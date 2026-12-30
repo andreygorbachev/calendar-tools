@@ -22,5 +22,15 @@ target_sources(${PROJECT_NAME} PRIVATE
   data/northern-ireland.ics
 )
 
+# the data next to the test executable too, for running it by itself (e.g. from Visual Studio's Test Explorer):
+# with a multi-configuration generator (Visual Studio) it is in a folder of its configuration (e.g. Debug), while CTest runs it from this folder of the build
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    ${CMAKE_CURRENT_SOURCE_DIR}/data/england-and-wales.ics
+    ${CMAKE_CURRENT_SOURCE_DIR}/data/scotland.ics
+    ${CMAKE_CURRENT_SOURCE_DIR}/data/northern-ireland.ics
+    $<TARGET_FILE_DIR:${PROJECT_NAME}>
+)
+
 include(GoogleTest)
 gtest_discover_tests(${PROJECT_NAME})
