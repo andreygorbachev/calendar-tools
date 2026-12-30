@@ -24,7 +24,6 @@ import datetime
 import unittest
 
 import calendar_tools
-import example
 
 
 class calendar_tools_test(unittest.TestCase):
@@ -77,11 +76,6 @@ class calendar_tools_test(unittest.TestCase):
             calendar_tools.is_business_day(datetime.datetime(2023, 5, 2, 12), "Europe/London") # which day depends on the time zone
         with self.assertRaises(TypeError):
             calendar_tools.set_as_of_date(None)
-
-    def test_example(self):
-        # the example itself: today in London, and whether it is a business day (which of the two depends on the day, but it must not fail)
-        today = example.today_in("Europe/London")
-        self.assertIsInstance(calendar_tools.is_business_day(today, "Europe/London"), bool)
 
 
 if __name__ == "__main__":

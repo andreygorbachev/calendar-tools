@@ -8,7 +8,7 @@ The calendar library itself (https://github.com/andreygorbachev/calendar), which
 ## Excel
 
 The add-in (excel/calendar.xlam) calls the C API (calendar-tools_c-api.dll), which Excel has to find on its PATH.
-To try it with its example, run `run-example-Debug.cmd` (or `-Release.cmd`) from the `excel` folder of the build: it puts the DLL from the build on the PATH of a new Excel only, and opens calendar.xlam and example.xlsx in it.
+To try it with its example (example/excel/example.xlsx, is today a business day in London), run `run-example-Debug.cmd` (or `-Release.cmd`) from the `example\excel` folder of the build: it puts the DLL from the build on the PATH of a new Excel only, and opens calendar.xlam and example.xlsx in it.
 So the add-in does not need to be installed in Excel's Add-ins (File > Options > Add-ins), where it would fail in any Excel without the DLL on its PATH.
 
 The following functions are currently implemented:
@@ -20,7 +20,7 @@ The following functions are currently implemented:
 
 ## Python
 
-`python/calendar_tools.py` calls the same C API as the Excel add-in, through ctypes, so it needs nothing but Python itself and the library, which it looks for in its own folder: the build puts both (with the example and the tests) in the `python` folder of the build. For example, is today a business day in London:
+`python/calendar_tools.py` calls the same C API as the Excel add-in, through ctypes, so it needs nothing but Python itself and the library, which it looks for in its own folder: the build puts both (with the tests) in the `python` folder of the build. For example, is today a business day in London:
 
 ```python
 import datetime, zoneinfo
@@ -30,7 +30,7 @@ today = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/London")).date()
 print(calendar_tools.is_business_day(today, "Europe/London"))
 ```
 
-(`python example.py` in the `python` folder of the build does the same. On Windows, `zoneinfo` needs the tzdata package: `pip install tzdata`.)
+(example/python/example.py does the same: run `python example.py` in the `example/python` folder of the build, where the build copies it with the module and the library. On Windows, `zoneinfo` needs the tzdata package: `pip install tzdata`.)
 
 The functions are `is_business_day(day, calendar)`, `count_business_days(from_, until, calendar)` (both days included) and `set_as_of_date(day)`, which sets the date the calendars are known on for all the calls that follow (today in UTC until it is set), e.g. for the bank holiday for the State Funeral of Queen Elizabeth II, announced on 10 September 2022:
 

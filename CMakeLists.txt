@@ -36,7 +36,7 @@ FetchContent_MakeAvailable(googletest)
 enable_testing()
 
 add_subdirectory(parser) # reading dates and calendars (from ICS files) from text, for c_api and cli
-add_subdirectory(c_api) # the C API (a DLL), used by the Excel add-in in excel/ and the Python bindings in python/
+add_subdirectory(c_api) # the C API (a DLL), used by the Excel add-in (excel/calendar.xlam) and the Python bindings in python/
 add_subdirectory(cli) # command line tools (e.g. is-business-day)
 add_subdirectory(python) # Python bindings, through the C API
-add_subdirectory(excel) # a script to try the Excel add-in with its example (Windows only)
+add_subdirectory(example) # the same example for each tool (is today a business day in London), for Excel and Python
