@@ -1,5 +1,9 @@
 project("${PROJECT_NAME}_test" LANGUAGES CXX)
 
+# the bank holidays as published on https://www.gov.uk/bank-holidays, the same files as in the parser's tests
+configure_file(${PROJECT_SOURCE_DIR}/../../parser/test/data/england-and-wales.ics england-and-wales.ics COPYONLY)
+configure_file(${PROJECT_SOURCE_DIR}/../../parser/test/data/scotland.ics scotland.ics COPYONLY)
+
 add_executable(${PROJECT_NAME}
   is_business_day.cpp
 )

@@ -3,7 +3,7 @@
 Tools for using the calendars of calendar's static data (https://github.com/andreygorbachev/calendar/tree/main/static_data) outside C++: an Excel add-in and a command line tool, with Python bindings to come.
 
 The tools look calendars up by name (e.g. Europe/London, the bank holidays in England and Wales) and use them as they are known on a given date (static data keeps every version of a calendar).
-The calendar library itself (https://github.com/andreygorbachev/calendar), which static data is built on, is underneath: the tools do not make calendars of their own (apart from one read from an ICS file, planned for the command line tool).
+The calendar library itself (https://github.com/andreygorbachev/calendar), which static data is built on, is underneath: the tools do not make calendars of their own (apart from one read from an ICS file by the command line tool).
 
 ## Excel
 
@@ -80,4 +80,19 @@ is-business-day -q --calendar Europe/London
 if ($LASTEXITCODE -eq 0) { & C:\path\to\run-report.exe }
 ```
 
-To come: a calendar from an ICS file.
+### A calendar from an ICS file
+
+`is-business-day [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]` uses the holidays in an ICS (iCalendar) file instead of a calendar of static data, e.g. the bank holidays as published on https://www.gov.uk/bank-holidays:
+
+```
+is-business-day --ics england-and-wales.ics 2025-12-25   # false
+```
+
+The weekend is Saturday and Sunday, unless `--weekend` gives the weekend days (more than once for several):
+
+```
+is-business-day --ics holidays.ics --weekend Friday --weekend Saturday 2025-12-28   # true: a Sunday
+```
+
+The holidays are the all-day events in the file (an event over several days gives a holiday on each of them). The calendar is for the whole years from the first holiday to the last, so a day outside them is an error (gov.uk publishes a few years only). Without a date, today is the date in the time zone of the machine (UTC, if it is not known).
+`--ics` is not given together with `--calendar` (the one file can already have the holidays of several calendars), nor with `--as-of` (a file has no versions: the file is the calendar as it was known when it was downloaded).

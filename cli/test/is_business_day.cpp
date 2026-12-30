@@ -164,7 +164,7 @@ TEST(is_business_day_command, too_many_arguments)
 
 	EXPECT_EQ(2, is_business_day_command({ "2026-12-28", "2026-12-29" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
-	EXPECT_EQ("is-business-day: too many arguments\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n", err.str());
+	EXPECT_EQ("is-business-day: too many arguments\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
 }
 
 TEST(is_business_day_command, quiet)
@@ -307,7 +307,7 @@ TEST(is_business_day_command, calendar_without_a_name)
 
 		EXPECT_EQ(2, is_business_day_command(args, _noon(2026y / December / 29d), "Europe/London", out, err));
 		EXPECT_TRUE(out.str().empty());
-		EXPECT_EQ("is-business-day: --calendar needs a calendar name\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n", err.str());
+		EXPECT_EQ("is-business-day: --calendar needs a calendar name\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
 	}
 }
 
@@ -381,7 +381,7 @@ TEST(is_business_day_command, combine_wrong)
 
 	EXPECT_EQ(2, is_business_day_command({ "--calendar", "Australia/Sydney", "--calendar", "Australia/Melbourne", "--combine", "|", "2026-12-29" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
-	EXPECT_EQ("is-business-day: --combine is any or all, not |\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n", err.str());
+	EXPECT_EQ("is-business-day: --combine is any or all, not |\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
 }
 
 TEST(is_business_day_command, combine_twice)
@@ -391,7 +391,7 @@ TEST(is_business_day_command, combine_twice)
 
 	EXPECT_EQ(2, is_business_day_command({ "--combine", "any", "--combine", "all", "2026-12-29" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
-	EXPECT_EQ("is-business-day: --combine given more than once\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n", err.str());
+	EXPECT_EQ("is-business-day: --combine given more than once\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
 }
 
 TEST(is_business_day_command, combine_with_one_calendar)
@@ -473,7 +473,7 @@ TEST(is_business_day_command, as_of_without_a_date)
 
 		EXPECT_EQ(2, is_business_day_command(args, _noon(2026y / December / 29d), "Europe/London", out, err));
 		EXPECT_TRUE(out.str().empty());
-		EXPECT_EQ("is-business-day: --as-of needs a date (yyyy-mm-dd)\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n", err.str());
+		EXPECT_EQ("is-business-day: --as-of needs a date (yyyy-mm-dd)\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
 	}
 }
 
@@ -484,7 +484,7 @@ TEST(is_business_day_command, as_of_twice)
 
 	EXPECT_EQ(2, is_business_day_command({ "--as-of", "2022-09-09", "--as-of", "2022-09-10", "2022-09-19" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
-	EXPECT_EQ("is-business-day: --as-of given more than once\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n", err.str());
+	EXPECT_EQ("is-business-day: --as-of given more than once\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
 }
 
 TEST(is_business_day_command, help)
@@ -495,7 +495,7 @@ TEST(is_business_day_command, help)
 		auto err = ostringstream{};
 
 		EXPECT_EQ(0, is_business_day_command({ arg }, _noon(2026y / December / 29d), "Europe/London", out, err));
-		EXPECT_TRUE(out.str().starts_with("usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n"));
+		EXPECT_TRUE(out.str().starts_with("usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n"));
 		EXPECT_NE(string::npos, out.str().find("Europe/London"));
 		EXPECT_TRUE(err.str().empty());
 	}
@@ -515,9 +515,168 @@ TEST(is_business_day_command, unknown_option)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(2, is_business_day_command({ "--weekend" }, _noon(2026y / December / 29d), "Europe/London", out, err));
+	EXPECT_EQ(2, is_business_day_command({ "--holidays" }, _noon(2026y / December / 29d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
-	EXPECT_EQ("is-business-day: unknown option: --weekend\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n", err.str());
+	EXPECT_EQ("is-business-day: unknown option: --holidays\nusage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
+}
+
+
+// the bank holidays in England and Wales as published on https://www.gov.uk/bank-holidays (2018 to 2025), the same file as in the parser's tests
+
+TEST(is_business_day_command, ics)
+{
+	const auto check = [](const vector<string>& args, const int expected, const string& printed) {
+		auto out = ostringstream{};
+		auto err = ostringstream{};
+
+		EXPECT_EQ(expected, is_business_day_command(args, _noon(2026y / December / 30d), "Europe/London", out, err));
+		EXPECT_EQ(printed, out.str());
+		EXPECT_TRUE(err.str().empty());
+	};
+
+	check({ "--ics", "england-and-wales.ics", "2025-12-24" }, 0, "true\n");
+	check({ "--ics", "england-and-wales.ics", "2025-12-25" }, 1, "false\n"); // Christmas Day
+	check({ "--ics", "england-and-wales.ics", "2025-12-27" }, 1, "false\n"); // Saturday
+	check({ "--ics=england-and-wales.ics", "2022-09-19" }, 1, "false\n"); // the State Funeral of Queen Elizabeth II
+	check({ "-q", "--ics", "england-and-wales.ics", "2025-12-25" }, 1, "");
+
+	check({ "--ics", "england-and-wales.ics", "2025-01-02" }, 0, "true\n");
+	check({ "--ics", "scotland.ics", "2025-01-02" }, 1, "false\n"); // 2nd January
+}
+
+TEST(is_business_day_command, ics_today)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(1, is_business_day_command({ "--ics", "england-and-wales.ics" }, _noon(2025y / August / 25d), "Europe/London", out, err)); // Summer bank holiday
+	EXPECT_EQ("false\n", out.str());
+	EXPECT_TRUE(err.str().empty());
+}
+
+TEST(is_business_day_command, ics_today_in_the_time_zone)
+{
+	// 23:30 in UTC on the Summer bank holiday is already the next day in London (BST)
+	const auto now = sys_days{ 2025y / August / 25d } + 23h + 30min;
+
+	auto out1 = ostringstream{};
+	auto err1 = ostringstream{};
+	EXPECT_EQ(0, is_business_day_command({ "--ics", "england-and-wales.ics" }, now, "Europe/London", out1, err1));
+	EXPECT_EQ("true\n", out1.str());
+
+	// the time zone of this machine is not known: UTC
+	auto out2 = ostringstream{};
+	auto err2 = ostringstream{};
+	EXPECT_EQ(1, is_business_day_command({ "--ics", "england-and-wales.ics" }, now, "", out2, err2));
+	EXPECT_EQ("false\n", out2.str());
+}
+
+TEST(is_business_day_command, ics_weekend)
+{
+	const auto check = [](const vector<string>& args, const int expected) {
+		auto out = ostringstream{};
+		auto err = ostringstream{};
+
+		EXPECT_EQ(expected, is_business_day_command(args, _noon(2026y / December / 30d), "Europe/London", out, err));
+		EXPECT_TRUE(err.str().empty());
+	};
+
+	const auto friday_saturday = vector<string>{ "--ics", "england-and-wales.ics", "--weekend", "Friday", "--weekend=Saturday" };
+	const auto with = [](vector<string> args, const string& day) { args.push_back(day); return args; };
+
+	check(with(friday_saturday, "2025-12-19"), 1); // Friday
+	check(with(friday_saturday, "2025-12-27"), 1); // Saturday
+	check(with(friday_saturday, "2025-12-28"), 0); // Sunday
+	check(with(friday_saturday, "2025-12-25"), 1); // Christmas Day, Thursday
+
+	check({ "--ics", "england-and-wales.ics", "--weekend", "Sunday", "2025-12-27" }, 0); // Saturday
+}
+
+TEST(is_business_day_command, ics_weekend_wrong)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({ "--ics", "england-and-wales.ics", "--weekend", "Sat", "2025-12-27" }, _noon(2026y / December / 30d), "Europe/London", out, err));
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("is-business-day: --weekend is a day of the week (e.g. Saturday), not Sat\n" "usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
+}
+
+TEST(is_business_day_command, weekend_without_ics)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({ "--calendar", "Europe/London", "--weekend", "Friday", "2025-12-27" }, _noon(2026y / December / 30d), "Europe/London", out, err));
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("is-business-day: --weekend is only given together with --ics (a calendar has its own weekend)\n" "usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
+}
+
+TEST(is_business_day_command, ics_not_with)
+{
+	const auto check = [](const vector<string>& args, const string& option) {
+		auto out = ostringstream{};
+		auto err = ostringstream{};
+
+		EXPECT_EQ(2, is_business_day_command(args, _noon(2026y / December / 30d), "Europe/London", out, err));
+		EXPECT_TRUE(out.str().empty());
+		EXPECT_EQ("is-business-day: --ics is not given together with " + option + "\n" "usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
+	};
+
+	check({ "--ics", "england-and-wales.ics", "--calendar", "Europe/London", "2025-12-24" }, "--calendar");
+	check({ "--calendar", "Europe/London", "--ics", "england-and-wales.ics", "2025-12-24" }, "--calendar");
+	check({ "--ics", "england-and-wales.ics", "--combine", "all", "2025-12-24" }, "--combine");
+	check({ "--ics", "england-and-wales.ics", "--as-of", "2025-12-24", "2025-12-24" }, "--as-of");
+}
+
+TEST(is_business_day_command, ics_twice)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({ "--ics", "england-and-wales.ics", "--ics", "scotland.ics", "2025-12-24" }, _noon(2026y / December / 30d), "Europe/London", out, err));
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("is-business-day: --ics given more than once\n" "usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
+}
+
+TEST(is_business_day_command, ics_outside)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({ "--ics", "england-and-wales.ics", "2026-01-02" }, _noon(2026y / December / 30d), "Europe/London", out, err));
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("is-business-day: outside the calendar england-and-wales.ics: 2026-01-02\n", err.str());
+}
+
+TEST(is_business_day_command, ics_wrong_date)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({ "--ics", "england-and-wales.ics", "2025-02-30" }, _noon(2026y / December / 30d), "Europe/London", out, err));
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("is-business-day: not a date (yyyy-mm-dd): 2025-02-30\n", err.str());
+}
+
+TEST(is_business_day_command, ics_no_file)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({ "--ics", "no-such-file.ics", "2025-12-24" }, _noon(2026y / December / 30d), "Europe/London", out, err));
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("is-business-day: no-such-file.ics: can not open no-such-file.ics\n", err.str());
+}
+
+TEST(is_business_day_command, ics_without_a_file)
+{
+	auto out = ostringstream{};
+	auto err = ostringstream{};
+
+	EXPECT_EQ(2, is_business_day_command({ "--ics" }, _noon(2026y / December / 30d), "Europe/London", out, err));
+	EXPECT_TRUE(out.str().empty());
+	EXPECT_EQ("is-business-day: --ics needs a file\n" "usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
 }
 
 

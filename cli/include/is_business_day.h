@@ -25,6 +25,9 @@
 // is-business-day [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]: is the day (today, if no day is given)
 // a business day in any (or all) of the calendars (the one named as the time zone of this machine, if no calendar is given),
 // as they were known on the as-of date (today, if not given)? (is-business-day --help says more)
+// is-business-day [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]: the same for a calendar of the holidays in an ICS file
+// (e.g. from https://www.gov.uk/bank-holidays) and the weekend days (Saturday and Sunday, if none is given);
+// not together with --calendar (one ICS file can already have the holidays of several calendars), nor with --as-of (an ICS file has no versions)
 // (a --list of the calendars was considered and left out for now: the documentation says which calendars there are; maybe much later)
 // it prints true or false (nothing with --quiet), and the exit code says the same, so that it can be used in scripts (e.g. is-business-day -q && run-report):
 // 0 - a business day, 1 - not a business day, 2 - an error (e.g. a wrong date, an unknown calendar, or a day outside the calendar)
@@ -32,8 +35,11 @@
 // (the logic is here, rather than in main, so that it can be tested with given arguments and a given time)
 
 #include <parse.h>
+#include <ics.h>
 
 #include <calendar.h>
+#include <weekend.h>
+#include <schedule.h>
 
 #include <static_data.h>
 
@@ -44,6 +50,8 @@
 #include <vector>
 #include <optional>
 #include <algorithm>
+#include <array>
+#include <filesystem>
 #include <exception>
 #include <stdexcept>
 
@@ -51,7 +59,8 @@
 
 inline constexpr auto is_business_day_name = std::string_view{ "is-business-day" };
 
-inline constexpr auto is_business_day_usage = std::string_view{ "usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" };
+inline constexpr auto is_business_day_usage = std::string_view{ "usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n"
+	"       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n" };
 
 inline constexpr auto is_business_day_help = std::string_view{
 	"\n"
@@ -74,9 +83,16 @@ inline constexpr auto is_business_day_help = std::string_view{
 	"  --calendar NAME          a calendar (e.g. Europe/Edinburgh), can be given more than once; also --calendar=NAME\n"
 	"  --combine any | all      with several calendars: a business day in any of them (the default) or in all of them\n"
 	"  --as-of yyyy-mm-dd       the calendar as it was known on that day (today if not given); also --as-of=yyyy-mm-dd\n"
+	"  --ics FILE               a calendar of the holidays (all-day events) in an ICS file, e.g. from https://www.gov.uk/bank-holidays,\n"
+	"                           for the whole years from the first holiday to the last; today is the date in the time zone of this machine;\n"
+	"                           not with --calendar, --combine or --as-of; also --ics=FILE\n"
+	"  --weekend DAY            with --ics: a weekend day (e.g. Friday), can be given more than once (Saturday and Sunday if not given);\n"
+	"                           also --weekend=DAY\n"
 	"\n"
 	"e.g. in a crontab, to run a report at 7am on business days only:\n"
 	"  0 7 * * *  is-business-day -q --calendar Europe/London && /path/to/run-report\n"
+	"or with the bank holidays as published:\n"
+	"  0 7 * * *  is-business-day -q --ics /path/to/england-and-wales.ics && /path/to/run-report\n"
 };
 
 
@@ -180,6 +196,101 @@ inline auto is_business_day(
 }
 
 
+// the day of the week of that name (e.g. Saturday), or std::nullopt
+inline auto _to_weekday(const std::string_view name) -> std::optional<std::chrono::weekday>
+{
+	constexpr auto names = std::array{ "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }; // as weekday's c_encoding()
+	for (auto i = 0u; i < names.size(); ++i)
+		if (name == names[i])
+			return std::chrono::weekday{ i };
+
+	return std::nullopt;
+}
+
+
+// the command with --ics: whether the day (today in the time zone of this machine, or in UTC if it is not known, if no day is given)
+// is a business day in the calendar of the holidays in the ICS file and the weekend days
+inline auto _is_business_day_ics(
+	const std::string& file_name,
+	const std::vector<std::string>& weekend_days,
+	const std::optional<std::string>& date,
+	const std::chrono::system_clock::time_point now,
+	const std::string_view local_time_zone,
+	std::ostream& out,
+	std::ostream& err,
+	const bool quiet
+) -> int
+{
+	auto we = gregorian::weekend::storage{};
+	if (weekend_days.empty())
+		we = gregorian::SaturdaySundayWeekend.get_we();
+	for (const auto& name : weekend_days)
+	{
+		const auto wd = _to_weekday(name);
+		if (!wd)
+		{
+			err << is_business_day_name << ": --weekend is a day of the week (e.g. Saturday), not " << name << '\n' << is_business_day_usage;
+			return 2;
+		}
+		we.set(wd->c_encoding());
+	}
+
+	auto day = std::chrono::year_month_day{};
+	if (date)
+	{
+		try
+		{
+			day = ToYearMonthDay(date->c_str());
+		}
+		catch (const std::exception&)
+		{
+			err << is_business_day_name << ": not a date (yyyy-mm-dd): " << *date << '\n';
+			return 2;
+		}
+	}
+	else
+	{
+		try
+		{
+			day = local_time_zone.empty() ? std::chrono::year_month_day{ std::chrono::floor<std::chrono::days>(now) } : today(local_time_zone, now);
+		}
+		catch (const std::exception&)
+		{
+			day = std::chrono::year_month_day{ std::chrono::floor<std::chrono::days>(now) };
+		}
+	}
+
+	auto hols = std::optional<gregorian::schedule>{};
+	try
+	{
+		hols = parse_ics(std::filesystem::path{ file_name });
+	}
+	catch (const std::exception& e)
+	{
+		err << is_business_day_name << ": " << file_name << ": " << e.what() << '\n';
+		return 2;
+	}
+
+	const auto cal = gregorian::calendar{ gregorian::weekend{ we }, std::move(*hols) };
+
+	auto result = false;
+	try
+	{
+		result = cal.is_business_day(day);
+	}
+	catch (const std::out_of_range&)
+	{
+		err << is_business_day_name << ": outside the calendar " << file_name << ": " << day << '\n';
+		return 2;
+	}
+
+	if (!quiet)
+		out << std::boolalpha << result << '\n';
+
+	return result ? 0 : 1;
+}
+
+
 // the command: args are its arguments (without the name of the program), now is the time it is run at,
 // and local_time_zone is the name of the time zone of the machine (empty if not known), the calendar if none is given
 // (each calendar is the one known today, or on the --as-of date, so for a past day it includes the holidays announced since)
@@ -203,6 +314,8 @@ inline auto is_business_day_command(
 	auto combine = std::optional<std::string>{};
 	auto as_of = std::optional<std::string>{};
 	auto date = std::optional<std::string>{};
+	auto ics = std::optional<std::string>{};
+	auto weekend_days = std::vector<std::string>{};
 
 	for (auto arg = args.cbegin(); arg != args.cend(); ++arg)
 	{
@@ -243,7 +356,9 @@ inline auto is_business_day_command(
 		else if (
 			option_with_value("--calendar", "a calendar name", [&calendar_names](const std::string& v) { calendar_names.push_back(v); return true; }) ||
 			option_with_value("--combine", "any or all", once(combine)) ||
-			option_with_value("--as-of", "a date (yyyy-mm-dd)", once(as_of))
+			option_with_value("--as-of", "a date (yyyy-mm-dd)", once(as_of)) ||
+			option_with_value("--ics", "a file", once(ics)) ||
+			option_with_value("--weekend", "a day of the week", [&weekend_days](const std::string& v) { weekend_days.push_back(v); return true; })
 		)
 		{
 			if (error)
@@ -261,6 +376,26 @@ inline auto is_business_day_command(
 		}
 		else
 			date = *arg;
+	}
+
+	if (ics)
+	{
+		// not mixed: one ICS file can already have the holidays of several calendars, and it has no versions
+		const auto not_with = [&](const bool given, const std::string_view option) {
+			if (given)
+				err << is_business_day_name << ": --ics is not given together with " << option << '\n' << is_business_day_usage;
+			return given;
+		};
+		if (not_with(!calendar_names.empty(), "--calendar") || not_with(combine.has_value(), "--combine") || not_with(as_of.has_value(), "--as-of"))
+			return 2;
+
+		return _is_business_day_ics(*ics, weekend_days, date, now, local_time_zone, out, err, quiet);
+	}
+
+	if (!weekend_days.empty())
+	{
+		err << is_business_day_name << ": --weekend is only given together with --ics (a calendar has its own weekend)" << '\n' << is_business_day_usage;
+		return 2;
 	}
 
 	// any (a business day in at least one of the calendars, e.g. AONIA, published when banks are open in Sydney or Melbourne) by default
