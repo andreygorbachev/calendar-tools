@@ -111,7 +111,8 @@ inline auto today(const std::string_view time_zone, const std::chrono::system_cl
 }
 
 
-// whether there is a calendar of that name (in any of its versions)
+// whether there is a calendar of that name (in any of its versions), to check the calendars before anything else
+// (e.g. so that an unknown calendar is not reported as a missing time zone)
 inline auto _is_known_calendar(const std::string_view calendar_name) -> bool
 {
 	try
@@ -141,13 +142,9 @@ inline auto _is_business_day(
 	{
 		cal = &gregorian::static_data::locate_calendar(calendar_name, as_of_date);
 	}
-	catch (const std::exception&)
+	catch (const std::exception& e)
 	{
-		// rather than the registry's own message
-		if (_is_known_calendar(calendar_name))
-			err << is_business_day_name << ": no version of the calendar " << calendar_name << " as of " << as_of_date << '\n';
-		else
-			err << is_business_day_name << ": unknown calendar: " << calendar_name << '\n';
+		err << is_business_day_name << ": " << e.what() << '\n'; // unknown calendar, or no version of it as of the date
 		return std::nullopt;
 	}
 
@@ -416,7 +413,7 @@ inline auto is_business_day_command(
 	for (const auto& name : calendar_names)
 		if (!_is_known_calendar(name))
 		{
-			err << is_business_day_name << ": unknown calendar: " << name << '\n'; // rather than the registry's own message
+			err << is_business_day_name << ": unknown calendar: " << name << '\n';
 			return 2;
 		}
 
