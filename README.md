@@ -88,7 +88,7 @@ if ($LASTEXITCODE -eq 0) { & C:\path\to\run-report.exe }
 is-business-day --ics england-and-wales.ics 2025-12-25   # false
 ```
 
-The weekend is Saturday and Sunday, unless `--weekend` gives the weekend days (more than once for several):
+The weekend is Saturday and Sunday, unless `--weekend` gives the weekend days (more than once for several), by their English names, in full or the first three letters, in any case (e.g. `Friday`, `fri` or `FRI`, as cron and GNU `date` take them):
 
 ```
 is-business-day --ics holidays.ics --weekend Friday --weekend Saturday 2025-12-28   # true: a Sunday

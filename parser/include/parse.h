@@ -30,6 +30,9 @@
 #include <charconv>
 #include <string_view>
 #include <cstddef>
+#include <array>
+#include <algorithm>
+#include <cctype>
 #endif
 
 
@@ -77,4 +80,41 @@ inline auto ToYearMonthDay(const char* const date) -> std::chrono::year_month_da
         throw std::invalid_argument{ "invalid date format" };
 
     return ymd;
+}
+
+
+// a day of the week by its English name, in full or its first three letters, in any case (e.g. Saturday, sat or SAT),
+// as cron, GNU date and std::chrono::from_stream (%a in the "C" locale) take it; not a number, as they differ (cron's Sunday is 0 or 7, ISO 8601's Monday is 1)
+inline auto ToWeekday(const char* const weekday) -> std::chrono::weekday
+{
+    if (!weekday)
+        throw std::invalid_argument{ "invalid weekday format" };
+
+    // as for ToYearMonthDay: std::chrono::from_stream is not yet in libc++
+#if defined(__cpp_lib_chrono) && __cpp_lib_chrono >= 201907L
+    auto iss = std::istringstream{ weekday }; // in the "C" locale (the global one, unless a program changes it), so English names
+    auto wd = std::chrono::weekday{};
+    std::chrono::from_stream(iss, "%a", wd); // %a and %A are the same here: the full name or the first three letters, in any case
+    if (iss.fail())
+        throw std::invalid_argument{ "invalid weekday format" };
+    if (iss.peek() != std::istringstream::traits_type::eof()) // nothing after the name (e.g. not Saturdays)
+        throw std::invalid_argument{ "invalid weekday format" };
+#else
+    // the workaround: the same names, compared by hand
+    constexpr auto names = std::array<std::string_view, 7uz>{ "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday" }; // as weekday's c_encoding()
+
+    const auto s = std::string_view{ weekday };
+    const auto equal = [](const std::string_view a, const std::string_view b) {
+        return std::ranges::equal(a, b, [](const char x, const char y) { return std::tolower(static_cast<unsigned char>(x)) == y; });
+    };
+
+    auto wd = std::chrono::weekday{ 8u }; // not .ok()
+    for (auto i = 0u; i < names.size(); ++i)
+        if (equal(s, names[i]) || equal(s, names[i].substr(0uz, 3uz)))
+            wd = std::chrono::weekday{ i };
+    if (!wd.ok())
+        throw std::invalid_argument{ "invalid weekday format" };
+#endif
+
+    return wd;
 }

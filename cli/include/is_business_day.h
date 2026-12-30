@@ -50,7 +50,6 @@
 #include <vector>
 #include <optional>
 #include <algorithm>
-#include <array>
 #include <filesystem>
 #include <exception>
 #include <stdexcept>
@@ -86,8 +85,8 @@ inline constexpr auto is_business_day_help = std::string_view{
 	"  --ics FILE               a calendar of the holidays (all-day events) in an ICS file, e.g. from https://www.gov.uk/bank-holidays,\n"
 	"                           for the whole years from the first holiday to the last; today is the date in the time zone of this machine;\n"
 	"                           not with --calendar, --combine or --as-of; also --ics=FILE\n"
-	"  --weekend DAY            with --ics: a weekend day (e.g. Friday), can be given more than once (Saturday and Sunday if not given);\n"
-	"                           also --weekend=DAY\n"
+	"  --weekend DAY            with --ics: a weekend day (e.g. Friday or Fri, in any case), can be given more than once\n"
+	"                           (Saturday and Sunday if not given); also --weekend=DAY\n"
 	"\n"
 	"e.g. in a crontab, to run a report at 7am on business days only:\n"
 	"  0 7 * * *  is-business-day -q --calendar Europe/London && /path/to/run-report\n"
@@ -196,18 +195,6 @@ inline auto is_business_day(
 }
 
 
-// the day of the week of that name (e.g. Saturday), or std::nullopt
-inline auto _to_weekday(const std::string_view name) -> std::optional<std::chrono::weekday>
-{
-	constexpr auto names = std::array{ "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }; // as weekday's c_encoding()
-	for (auto i = 0u; i < names.size(); ++i)
-		if (name == names[i])
-			return std::chrono::weekday{ i };
-
-	return std::nullopt;
-}
-
-
 // the command with --ics: whether the day (today in the time zone of this machine, or in UTC if it is not known, if no day is given)
 // is a business day in the calendar of the holidays in the ICS file and the weekend days
 inline auto _is_business_day_ics(
@@ -226,13 +213,15 @@ inline auto _is_business_day_ics(
 		we = gregorian::SaturdaySundayWeekend.get_we();
 	for (const auto& name : weekend_days)
 	{
-		const auto wd = _to_weekday(name);
-		if (!wd)
+		try
 		{
-			err << is_business_day_name << ": --weekend is a day of the week (e.g. Saturday), not " << name << '\n' << is_business_day_usage;
+			we.set(ToWeekday(name.c_str()).c_encoding());
+		}
+		catch (const std::exception&)
+		{
+			err << is_business_day_name << ": --weekend is a day of the week (e.g. Saturday or Sat), not " << name << '\n' << is_business_day_usage;
 			return 2;
 		}
-		we.set(wd->c_encoding());
 	}
 
 	auto day = std::chrono::year_month_day{};

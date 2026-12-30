@@ -590,6 +590,8 @@ TEST(is_business_day_command, ics_weekend)
 	check(with(friday_saturday, "2025-12-25"), 1); // Christmas Day, Thursday
 
 	check({ "--ics", "england-and-wales.ics", "--weekend", "Sunday", "2025-12-27" }, 0); // Saturday
+	check({ "--ics", "england-and-wales.ics", "--weekend", "fri", "--weekend", "SAT", "2025-12-28" }, 0); // Sunday
+	check({ "--ics", "england-and-wales.ics", "--weekend", "fri", "--weekend", "SAT", "2025-12-19" }, 1); // Friday
 }
 
 TEST(is_business_day_command, ics_weekend_wrong)
@@ -597,9 +599,9 @@ TEST(is_business_day_command, ics_weekend_wrong)
 	auto out = ostringstream{};
 	auto err = ostringstream{};
 
-	EXPECT_EQ(2, is_business_day_command({ "--ics", "england-and-wales.ics", "--weekend", "Sat", "2025-12-27" }, _noon(2026y / December / 30d), "Europe/London", out, err));
+	EXPECT_EQ(2, is_business_day_command({ "--ics", "england-and-wales.ics", "--weekend", "Sa", "2025-12-27" }, _noon(2026y / December / 30d), "Europe/London", out, err));
 	EXPECT_TRUE(out.str().empty());
-	EXPECT_EQ("is-business-day: --weekend is a day of the week (e.g. Saturday), not Sat\n" "usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
+	EXPECT_EQ("is-business-day: --weekend is a day of the week (e.g. Saturday or Sat), not Sa\n" "usage: is-business-day [-h | --help] [-q | --quiet] [--calendar NAME]... [--combine any | all] [--as-of yyyy-mm-dd] [yyyy-mm-dd]\n" "       is-business-day [-h | --help] [-q | --quiet] --ics FILE [--weekend DAY]... [yyyy-mm-dd]\n", err.str());
 }
 
 TEST(is_business_day_command, weekend_without_ics)

@@ -48,3 +48,30 @@ TEST(parse, ToYearMonthDay)
 	EXPECT_THROW(ToYearMonthDay("+023-05-01"), invalid_argument);
 #endif
 }
+
+TEST(parse, ToWeekday)
+{
+	EXPECT_EQ(Saturday, ToWeekday("Saturday"));
+	EXPECT_EQ(Saturday, ToWeekday("saturday"));
+	EXPECT_EQ(Saturday, ToWeekday("SATURDAY"));
+	EXPECT_EQ(Saturday, ToWeekday("Sat"));
+	EXPECT_EQ(Saturday, ToWeekday("sat"));
+	EXPECT_EQ(Saturday, ToWeekday("SAT"));
+
+	EXPECT_EQ(Sunday, ToWeekday("Sunday"));
+	EXPECT_EQ(Monday, ToWeekday("Mon"));
+	EXPECT_EQ(Tuesday, ToWeekday("Tuesday"));
+	EXPECT_EQ(Wednesday, ToWeekday("wed"));
+	EXPECT_EQ(Thursday, ToWeekday("Thursday"));
+	EXPECT_EQ(Friday, ToWeekday("Fri"));
+
+	EXPECT_THROW(ToWeekday("Sa"), invalid_argument); // neither the full name nor the first three letters
+	EXPECT_THROW(ToWeekday("Thurs"), invalid_argument);
+	EXPECT_THROW(ToWeekday("Saturdays"), invalid_argument); // something after the name
+	EXPECT_THROW(ToWeekday("Sat "), invalid_argument);
+	EXPECT_THROW(ToWeekday(" Sat"), invalid_argument);
+	EXPECT_THROW(ToWeekday("6"), invalid_argument); // not a number
+	EXPECT_THROW(ToWeekday("Samstag"), invalid_argument); // English only
+	EXPECT_THROW(ToWeekday(""), invalid_argument);
+	EXPECT_THROW(ToWeekday(nullptr), invalid_argument);
+}
