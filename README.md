@@ -1,6 +1,6 @@
 # calendar-tools
 
-Tools for using the calendars of calendar's static data (https://github.com/andreygorbachev/calendar/tree/main/static_data) outside C++: an Excel add-in and a command line tool, with Python bindings to come.
+Tools for using the calendars of calendar's static data (https://github.com/andreygorbachev/calendar/tree/main/static_data) outside C++: an Excel add-in, a command line tool and Python bindings.
 
 The tools look calendars up by name (e.g. Europe/London, the bank holidays in England and Wales) and use them as they are known on a given date (static data keeps every version of a calendar).
 The calendar library itself (https://github.com/andreygorbachev/calendar), which static data is built on, is underneath: the tools do not make calendars of their own (apart from one read from an ICS file by the command line tool).
@@ -17,6 +17,31 @@ The following functions are currently implemented:
 3) CalendarCountBusinessDays
 
 (which are hopefully self explanatory)
+
+## Python
+
+`python/calendar_tools.py` calls the same C API as the Excel add-in, through ctypes, so it needs nothing but Python itself and the library, which it looks for in its own folder: the build puts both (with the example and the tests) in the `python` folder of the build. For example, is today a business day in London:
+
+```python
+import datetime, zoneinfo
+import calendar_tools
+
+today = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/London")).date()
+print(calendar_tools.is_business_day(today, "Europe/London"))
+```
+
+(`python example.py` in the `python` folder of the build does the same. On Windows, `zoneinfo` needs the tzdata package: `pip install tzdata`.)
+
+The functions are `is_business_day(day, calendar)`, `count_business_days(from_, until, calendar)` (both days included) and `set_as_of_date(day)`, which sets the date the calendars are known on for all the calls that follow (today in UTC until it is set), e.g. for the bank holiday for the State Funeral of Queen Elizabeth II, announced on 10 September 2022:
+
+```python
+calendar_tools.set_as_of_date(datetime.date(2022, 9, 9))
+calendar_tools.is_business_day(datetime.date(2022, 9, 19), "Europe/London")   # True
+calendar_tools.set_as_of_date(datetime.date(2022, 9, 10))
+calendar_tools.is_business_day(datetime.date(2022, 9, 19), "Europe/London")   # False
+```
+
+The days are `datetime.date`s; an error (e.g. an unknown calendar, or a day outside the calendar) raises `calendar_tools.CalendarError`, which does not say yet which error it was (the C API returns only that it failed).
 
 ## Command line
 
