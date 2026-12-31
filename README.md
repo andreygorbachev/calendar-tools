@@ -1,6 +1,6 @@
 # calendar-tools
 
-Tools for using the calendars of calendar's static data (https://github.com/andreygorbachev/calendar/tree/main/static_data) outside C++: an Excel add-in, a command line tool and Python bindings.
+Tools for using the calendars of calendar's static data (https://github.com/andreygorbachev/calendar/tree/main/static_data) outside C++: an Excel add-in, a command line tool, Python bindings and an HTTP server.
 
 The tools look calendars up by name (e.g. Europe/London, the bank holidays in England and Wales) and use them as they are known on a given date (static data keeps every version of a calendar).
 The calendar library itself (https://github.com/andreygorbachev/calendar), which static data is built on, is underneath: the tools do not make calendars of their own (apart from one read from an ICS file by the command line tool).
@@ -121,3 +121,17 @@ is-business-day --ics holidays.ics --weekend Friday --weekend Saturday 2025-12-2
 
 The holidays are the all-day events in the file (an event over several days gives a holiday on each of them). The calendar is for the whole years from the first holiday to the last, so a day outside them is an error (gov.uk publishes a few years only). Without a date, today is the date in the time zone of the machine (UTC, if it is not known).
 `--ics` is not given together with `--calendar` (the one file can already have the holidays of several calendars), nor with `--as-of` (a file has no versions: the file is the calendar as it was known when it was downloaded).
+
+## HTTP server
+
+`calendar-server` answers the same questions over HTTP, with each calendar as it is known today (the days are always given; there is no default):
+
+```
+calendar-server --port 8080
+curl "http://127.0.0.1:8080/is-business-day?calendar=Europe/London&date=2026-12-31"
+{"calendar":"Europe/London","date":"2026-12-31","is_business_day":true}
+curl "http://127.0.0.1:8080/count-business-days?calendar=Europe/London&from=2026-12-01&until=2026-12-31"
+{"calendar":"Europe/London","from":"2026-12-01","until":"2026-12-31","count":21}
+```
+
+An error (e.g. a missing parameter, a date which is not yyyy-mm-dd, an unknown calendar, or a day outside the calendar) is `400` with the reason, e.g. `{"error":"unknown calendar: Europe/Nowhere"}`. The server listens on `127.0.0.1` unless `--host` says otherwise (e.g. `--host 0.0.0.0` for every address of the machine), and on port 8080 unless `--port` does. It is built on [cpp-httplib](https://github.com/yhirose/cpp-httplib) (HTTP only, no HTTPS).
