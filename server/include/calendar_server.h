@@ -60,6 +60,10 @@ struct server_response
 };
 
 
+// the JSON of the answers is written by hand, as they are a few small fixed objects;
+// ToDo: a JSON library (e.g. nlohmann/json, header-only and the most used) once the server reads JSON (e.g. a POST with a list of dates),
+// as reading it correctly by hand would not be worth it
+
 // a string as a JSON string (with its quotes)
 inline auto _json(const std::string_view s) -> std::string
 {

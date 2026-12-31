@@ -135,3 +135,5 @@ curl "http://127.0.0.1:8080/count-business-days?calendar=Europe/London&from=2026
 ```
 
 An error (e.g. a missing parameter, a date which is not yyyy-mm-dd, an unknown calendar, or a day outside the calendar) is `400` with the reason, e.g. `{"error":"unknown calendar: Europe/Nowhere"}`. The server listens on `127.0.0.1` unless `--host` says otherwise (e.g. `--host 0.0.0.0` for every address of the machine), and on port 8080 unless `--port` does. It is built on [cpp-httplib](https://github.com/yhirose/cpp-httplib) (HTTP only, no HTTPS).
+
+The example (example/server) is a client in C++: it works out today in London itself (the server always needs the day) and asks a running calendar-server whether it is a business day, e.g. `calendar-tools_example_server 127.0.0.1 8080`.
