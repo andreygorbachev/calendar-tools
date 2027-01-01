@@ -15,6 +15,7 @@ The following functions are currently implemented:
 1) CalendarSetAsOfDate
 2) CalendarIsBusinessDay
 3) CalendarCountBusinessDays
+4) CalendarListBusinessDays (a column of dates, which spills into the cells below)
 
 (which are hopefully self explanatory)
 
