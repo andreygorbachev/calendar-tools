@@ -22,7 +22,7 @@
 
 #pragma once
 
-// calendar-server: is a day a business day in a calendar, and how many business days are there in a period, over HTTP
+// calendar-server: is a day a business day in a calendar, and how many (and which) business days are there in a period, over HTTP
 // (each calendar as it is known today; the day itself is always given, there is no default)
 //
 //   GET /is-business-day?calendar=Europe/London&date=2026-12-31
@@ -30,6 +30,9 @@
 //
 //   GET /count-business-days?calendar=Europe/London&from=2026-12-01&until=2026-12-31
 //   200 {"calendar":"Europe/London","from":"2026-12-01","until":"2026-12-31","count":21}
+//
+//   GET /list-business-days?calendar=Europe/London&from=2026-12-24&until=2026-12-31
+//   200 {"calendar":"Europe/London","from":"2026-12-24","until":"2026-12-31","business_days":["2026-12-24","2026-12-29","2026-12-30","2026-12-31"]}
 //
 //   an error (a missing parameter, a date which is not yyyy-mm-dd, an unknown calendar, a day outside the calendar, ...):
 //   400 {"error":"unknown calendar: Europe/Nowhere"}
@@ -166,6 +169,37 @@ inline auto count_business_days_request(
 	}
 }
 
+// GET /list-business-days?calendar=...&from=...&until=... (both days included, if they are business days)
+inline auto list_business_days_request(
+	const std::optional<std::string>& calendar,
+	const std::optional<std::string>& from,
+	const std::optional<std::string>& until,
+	const std::chrono::system_clock::time_point now
+) -> server_response
+{
+	try
+	{
+		const auto& name = _required(calendar, "calendar");
+		const auto f = _date(from, "from");
+		const auto u = _date(until, "until");
+		const auto business_days = _calendar(name, now).make_business_days_schedule(gregorian::util::days_period{ f, u });
+
+		auto result = std::string{};
+		for (const auto& day : business_days.get_dates())
+		{
+			if (!result.empty())
+				result += ',';
+			result += std::format("\"{}\"", day);
+		}
+
+		return server_response{ 200, std::format("{{\"calendar\":{},\"from\":\"{}\",\"until\":\"{}\",\"business_days\":[{}]}}", _json(name), f, u, result) };
+	}
+	catch (const std::exception& e)
+	{
+		return _error(e.what());
+	}
+}
+
 
 // the routes of the server (also used by the test which runs it)
 inline void add_routes(httplib::Server& server)
@@ -187,5 +221,9 @@ inline void add_routes(httplib::Server& server)
 
 	server.Get("/count-business-days", [param, send](const httplib::Request& request, httplib::Response& response) {
 		send(response, count_business_days_request(param(request, "calendar"), param(request, "from"), param(request, "until"), std::chrono::system_clock::now()));
+	});
+
+	server.Get("/list-business-days", [param, send](const httplib::Request& request, httplib::Response& response) {
+		send(response, list_business_days_request(param(request, "calendar"), param(request, "from"), param(request, "until"), std::chrono::system_clock::now()));
 	});
 }

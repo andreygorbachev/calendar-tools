@@ -107,6 +107,41 @@ TEST(count_business_days_request, errors)
 }
 
 
+TEST(list_business_days_request, list)
+{
+	// 25 December 2026 is a Friday, so the Boxing Day bank holiday is moved to Monday 28 December
+	const auto r = list_business_days_request("Europe/London", "2026-12-24", "2026-12-31", _now);
+
+	EXPECT_EQ(200, r.status);
+	EXPECT_EQ(R"({"calendar":"Europe/London","from":"2026-12-24","until":"2026-12-31","business_days":["2026-12-24","2026-12-29","2026-12-30","2026-12-31"]})", r.body); // both ends are included
+
+	EXPECT_EQ(R"({"calendar":"Europe/London","from":"2026-12-31","until":"2026-12-31","business_days":["2026-12-31"]})", list_business_days_request("Europe/London", "2026-12-31", "2026-12-31", _now).body);
+}
+
+TEST(list_business_days_request, no_business_days)
+{
+	const auto r = list_business_days_request("Europe/London", "2026-12-25", "2026-12-28", _now);
+
+	EXPECT_EQ(200, r.status); // not an error
+	EXPECT_EQ(R"({"calendar":"Europe/London","from":"2026-12-25","until":"2026-12-28","business_days":[]})", r.body);
+}
+
+TEST(list_business_days_request, errors)
+{
+	const auto check = [](const server_response& r, const string& message) {
+		EXPECT_EQ(400, r.status);
+		EXPECT_EQ(R"({"error":")" + message + R"("})", r.body);
+	};
+
+	check(list_business_days_request(nullopt, "2026-12-01", "2026-12-31", _now), "missing parameter: calendar");
+	check(list_business_days_request("Europe/London", nullopt, "2026-12-31", _now), "missing parameter: from");
+	check(list_business_days_request("Europe/London", "2026-12-01", nullopt, _now), "missing parameter: until");
+	check(list_business_days_request("Europe/London", "2026-12-31", "2026-12-01", _now), "2026-12-31 is after 2026-12-01");
+	check(list_business_days_request("Europe/London", "2026-12-01", "2026-13-01", _now), "until: not a date (yyyy-mm-dd): 2026-13-01");
+	check(list_business_days_request("Europe/Nowhere", "2026-12-01", "2026-12-31", _now), "unknown calendar: Europe/Nowhere");
+}
+
+
 TEST(calendar_server, http)
 {
 	// the server itself, on a free port of this machine, asked by cpp-httplib's own client
@@ -139,6 +174,12 @@ TEST(calendar_server, http)
 	const auto r4 = client.Get("/nothing-here");
 	ASSERT_TRUE(r4);
 	EXPECT_EQ(404, r4->status);
+
+	const auto r5 = client.Get("/list-business-days?calendar=Europe/London&from=2026-12-24&until=2026-12-29");
+	ASSERT_TRUE(r5);
+	EXPECT_EQ(200, r5->status);
+	EXPECT_EQ("application/json", r5->get_header_value("Content-Type"));
+	EXPECT_EQ(R"({"calendar":"Europe/London","from":"2026-12-24","until":"2026-12-29","business_days":["2026-12-24","2026-12-29"]})", r5->body);
 
 	server.stop();
 	thread.join();

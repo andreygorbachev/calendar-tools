@@ -132,6 +132,8 @@ curl "http://127.0.0.1:8080/is-business-day?calendar=Europe/London&date=2026-12-
 {"calendar":"Europe/London","date":"2026-12-31","is_business_day":true}
 curl "http://127.0.0.1:8080/count-business-days?calendar=Europe/London&from=2026-12-01&until=2026-12-31"
 {"calendar":"Europe/London","from":"2026-12-01","until":"2026-12-31","count":21}
+curl "http://127.0.0.1:8080/list-business-days?calendar=Europe/London&from=2026-12-24&until=2026-12-31"
+{"calendar":"Europe/London","from":"2026-12-24","until":"2026-12-31","business_days":["2026-12-24","2026-12-29","2026-12-30","2026-12-31"]}
 ```
 
 An error (e.g. a missing parameter, a date which is not yyyy-mm-dd, an unknown calendar, or a day outside the calendar) is `400` with the reason, e.g. `{"error":"unknown calendar: Europe/Nowhere"}`. The server listens on `127.0.0.1` unless `--host` says otherwise (e.g. `--host 0.0.0.0` for every address of the machine), and on port 8080 unless `--port` does. It is built on [cpp-httplib](https://github.com/yhirose/cpp-httplib) (HTTP only, no HTTPS).
