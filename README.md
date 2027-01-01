@@ -32,7 +32,7 @@ print(calendar_tools.is_business_day(today, "Europe/London"))
 
 (example/python/example.py does the same: run `python example.py` in the `example/python` folder of the build, where the build copies it with the module and the library. On Windows, `zoneinfo` needs the tzdata package: `pip install tzdata`.)
 
-The functions are `is_business_day(day, calendar)`, `count_business_days(from_, until, calendar)` (both days included) and `set_as_of_date(day)`, which sets the date the calendars are known on for all the calls that follow (today in UTC until it is set), e.g. for the bank holiday for the State Funeral of Queen Elizabeth II, announced on 10 September 2022:
+The functions are `is_business_day(day, calendar)`, `count_business_days(from_, until, calendar)` and `list_business_days(from_, until, calendar)` (both days included, if they are business days) and `set_as_of_date(day)`, which sets the date the calendars are known on for all the calls that follow (today in UTC until it is set), e.g. for the bank holiday for the State Funeral of Queen Elizabeth II, announced on 10 September 2022:
 
 ```python
 calendar_tools.set_as_of_date(datetime.date(2022, 9, 9))

@@ -79,6 +79,31 @@ class calendar_tools_test(unittest.TestCase):
         with self.assertRaises(calendar_tools.CalendarError):
             calendar_tools.count_business_days(datetime.date(2023, 5, 31), datetime.date(2023, 4, 28), "Europe/London") # until before from_
 
+    def test_list_business_days(self):
+        # 1 May 2023 is a bank holiday
+        self.assertEqual(
+            [datetime.date(2023, 4, 28), datetime.date(2023, 5, 2), datetime.date(2023, 5, 3)],
+            calendar_tools.list_business_days(datetime.date(2023, 4, 28), datetime.date(2023, 5, 3), "Europe/London"))
+        self.assertEqual(
+            [datetime.date(2023, 5, 2)],
+            calendar_tools.list_business_days(datetime.date(2023, 5, 2), datetime.date(2023, 5, 2), "Europe/London"))
+        self.assertEqual([], calendar_tools.list_business_days(datetime.date(2023, 4, 29), datetime.date(2023, 5, 1), "Europe/London"))
+
+        # the same days as the other two functions
+        from_, until = datetime.date(2012, 1, 1), datetime.date(2030, 12, 31)
+        days = calendar_tools.list_business_days(from_, until, "Europe/London")
+        self.assertEqual(calendar_tools.count_business_days(from_, until, "Europe/London"), len(days))
+        every_day = (from_ + datetime.timedelta(days=i) for i in range((until - from_).days + 1))
+        self.assertEqual([day for day in every_day if calendar_tools.is_business_day(day, "Europe/London")], days)
+
+    def test_list_business_days_errors(self):
+        with self.assertRaises(calendar_tools.CalendarError):
+            calendar_tools.list_business_days(datetime.date(2023, 5, 31), datetime.date(2023, 4, 28), "Europe/London") # until before from_
+        with self.assertRaisesRegex(calendar_tools.CalendarError, "^unknown calendar: Europe/Nowhere$"):
+            calendar_tools.list_business_days(datetime.date(2023, 4, 28), datetime.date(2023, 5, 3), "Europe/Nowhere")
+        with self.assertRaises(TypeError):
+            calendar_tools.list_business_days("2023-04-28", datetime.date(2023, 5, 3), "Europe/London")
+
     def test_set_as_of_date(self):
         # the bank holiday for the State Funeral of Queen Elizabeth II (19 September 2022) was announced on 10 September 2022
         calendar_tools.set_as_of_date(datetime.date(2022, 9, 9))

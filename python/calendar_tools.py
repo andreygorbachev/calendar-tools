@@ -62,6 +62,9 @@ _library.IsBusinessDay.restype = ctypes.c_int
 _library.CountBusinessDays.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_int)]
 _library.CountBusinessDays.restype = ctypes.c_int
 
+_library.ListBusinessDays.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
+_library.ListBusinessDays.restype = ctypes.c_int
+
 _library.GetLastErrorMessage.argtypes = [ctypes.c_char_p, ctypes.c_int]
 _library.GetLastErrorMessage.restype = ctypes.c_int
 
@@ -110,3 +113,12 @@ def count_business_days(from_: datetime.date, until: datetime.date, calendar: st
     result = ctypes.c_int()
     _call(_library.CountBusinessDays, _to_text(from_), _to_text(until), calendar.encode("utf-8"), ctypes.byref(result))
     return result.value
+
+
+def list_business_days(from_: datetime.date, until: datetime.date, calendar: str) -> list[datetime.date]:
+    """The business days in the calendar from from_ to until, both included (if they are business days), in date order."""
+    from_text, until_text = _to_text(from_), _to_text(until)
+    # a day takes 11 characters (dll.h); room for every calendar day is always enough, so there is no need to count the business days first
+    buffer = ctypes.create_string_buffer(11 * max(1, (until - from_).days + 1))
+    _call(_library.ListBusinessDays, from_text, until_text, calendar.encode("utf-8"), buffer, len(buffer))
+    return [datetime.date.fromisoformat(day) for day in buffer.value.decode("ascii").split(",") if day]

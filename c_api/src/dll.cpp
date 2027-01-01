@@ -36,6 +36,8 @@
 #include <cstddef>
 #include <algorithm>
 #include <exception>
+#include <format>
+#include <stdexcept>
 
 using namespace gregorian::util;
 using namespace gregorian::static_data;
@@ -44,7 +46,7 @@ using namespace gregorian::static_data;
 
 // Dates are passed in as strings in ISO 8601 format
 // Functions return 0 if successful, otherwise -1.
-// Output is via the last parameter (e.g. result) passed by pointer.
+// Output is via the last parameter (e.g. result) passed by pointer (text is copied into a buffer of the caller, passed with its size).
 // If a function fails, GetLastErrorMessage gives the reason (the message of the exception).
 
 
@@ -122,6 +124,44 @@ extern "C" CALENDAR_TOOLS_API int CountBusinessDays(
 		const auto& cal = locate_calendar(calendar, GetAsOfDate());
 
 		*result = ToInt(cal.count_business_days(period)); // we assume that unsigned is not a good idea in DLL
+	}
+	catch (...)
+	{
+		_set_last_error_message();
+		return Failure;
+	}
+
+	return Success;
+}
+
+
+extern "C" CALENDAR_TOOLS_API int ListBusinessDays(
+	const char* from,
+	const char* until,
+	const char* calendar,
+	char* buffer,
+	int size
+) noexcept
+{
+	try
+	{
+		const auto period = days_period{ ToYearMonthDay(from), ToYearMonthDay(until) };
+		const auto& cal = locate_calendar(calendar, GetAsOfDate());
+
+		const auto business_days = cal.make_business_days_schedule(period);
+
+		auto text = std::string{};
+		for (const auto& day : business_days.get_dates())
+		{
+			if (!text.empty())
+				text += ',';
+			text += std::format("{}", day);
+		}
+
+		if (!buffer || size <= 0 || text.size() >= static_cast<std::size_t>(size))
+			throw std::length_error{ std::format("the buffer is too small for the business days: {} characters are needed", text.size() + 1) };
+
+		std::memcpy(buffer, text.c_str(), text.size() + 1); // with the terminating '\0'
 	}
 	catch (...)
 	{
