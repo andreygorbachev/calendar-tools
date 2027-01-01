@@ -23,7 +23,10 @@
 #pragma once
 
 #include <chrono>
+#include <cstring>
+#include <format>
 #include <stdexcept>
+#include <string>
 #if defined(__cpp_lib_chrono) && __cpp_lib_chrono >= 201907L
 #include <sstream>
 #else
@@ -80,6 +83,25 @@ inline auto ToYearMonthDay(const char* const date) -> std::chrono::year_month_da
         throw std::invalid_argument{ "invalid date format" };
 
     return ymd;
+}
+
+
+inline auto _to_ISO_string(const std::chrono::year_month_day& ymd) -> std::string // always 10 characters
+{
+    if (!ymd.ok()) // e.g. 2023-02-30, which std::format writes as "2023-02-30 is not a valid date"
+        throw std::invalid_argument{ "invalid date" };
+    if (ymd.year() < std::chrono::year{ 0 } || ymd.year() > std::chrono::year{ 9999 }) // more than 4 characters
+        throw std::invalid_argument{ "invalid date" };
+
+    return std::format("{:%F}", ymd);
+}
+
+// the inverse of ToYearMonthDay: a date in the ISO 8601 format yyyy-mm-dd (e.g. 2023-05-01), with the terminating '\0'
+// (a reference to an array, so its size is checked by the compiler; it can be an element of an array of them)
+inline auto ToISO(const std::chrono::year_month_day& ymd, char (&date)[11]) -> void
+{
+    const auto s = _to_ISO_string(ymd);
+    std::memcpy(date, s.c_str(), sizeof(date)); // with the terminating '\0'
 }
 
 

@@ -53,15 +53,16 @@ extern "C" CALENDAR_TOOLS_API int CountBusinessDays(
 	int* result
 ) noexcept;
 
-// the business days from from to until (both included, as in CountBusinessDays), copied into buffer in date order, separated by commas
-// (e.g. "2026-05-01,2026-05-05"), with a terminating '\0'; an empty string if there are none;
-// each day takes 11 characters (with its comma or the '\0'), so 11 for each day counted by CountBusinessDays is enough, but at least 1;
-// returns Failure if buffer is null or too small (unlike a message, the days are never cut short)
+// the business days from from to until (both included, as in CountBusinessDays), in date order, copied into days:
+// an array of size elements, each a date (yyyy-mm-dd with the terminating '\0', so 11 characters);
+// CountBusinessDays gives the size needed (the number of calendar days from from to until is always enough),
+// and the elements left after the last business day are set to empty strings;
+// returns Failure if they do not all fit (the list is never cut short); days can be null only if size is 0
 extern "C" CALENDAR_TOOLS_API int ListBusinessDays(
 	const char* from,
 	const char* until,
 	const char* calendar,
-	char* buffer,
+	char (*days)[11],
 	int size
 ) noexcept;
 

@@ -49,6 +49,51 @@ TEST(parse, ToYearMonthDay)
 #endif
 }
 
+TEST(parse, ToISO_1)
+{
+	char date[11];
+
+	ToISO(2023y / May / 1d, date);
+	EXPECT_STREQ("2023-05-01", date); // with the leading zeros
+	ToISO(2023y / December / 31d, date);
+	EXPECT_STREQ("2023-12-31", date);
+	ToISO(2024y / February / 29d, date);
+	EXPECT_STREQ("2024-02-29", date);
+	ToISO(1y / May / 1d, date);
+	EXPECT_STREQ("0001-05-01", date);
+	ToISO(9999y / December / 31d, date);
+	EXPECT_STREQ("9999-12-31", date);
+
+	EXPECT_THROW(ToISO(2023y / February / 30d, date), invalid_argument); // not .ok()
+	EXPECT_THROW(ToISO(year{ 10000 } / January / 1d, date), invalid_argument); // not 4 digits
+	EXPECT_THROW(ToISO(year{ -1 } / January / 1d, date), invalid_argument);
+	EXPECT_STREQ("9999-12-31", date); // not changed by a failure
+}
+
+TEST(parse, ToISO_2) // an element of an array of dates
+{
+	char dates[3][11] = { "first", "second", "third" };
+
+	ToISO(2023y / May / 1d, dates[1]);
+	EXPECT_STREQ("first", dates[0]);
+	EXPECT_STREQ("2023-05-01", dates[1]);
+	EXPECT_STREQ("third", dates[2]);
+}
+
+TEST(parse, ToISO_ToYearMonthDay) // each is the inverse of the other
+{
+	char date[11];
+
+	for (auto d = sys_days{ 2023y / January / 1d }; d <= sys_days{ 2024y / December / 31d }; d += days{ 1 }) // with a leap year
+	{
+		ToISO(d, date);
+		EXPECT_EQ(year_month_day{ d }, ToYearMonthDay(date));
+	}
+
+	ToISO(ToYearMonthDay("2023-05-01"), date);
+	EXPECT_STREQ("2023-05-01", date);
+}
+
 TEST(parse, ToWeekday)
 {
 	EXPECT_EQ(Saturday, ToWeekday("Saturday"));

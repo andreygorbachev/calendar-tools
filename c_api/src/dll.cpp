@@ -25,6 +25,7 @@
 #include <parse.h>
 #include "return.h"
 #include "as_of_date.h"
+#include "check.h"
 #include "error_codes.h"
 
 #include <period.h>
@@ -46,7 +47,7 @@ using namespace gregorian::static_data;
 
 // Dates are passed in as strings in ISO 8601 format
 // Functions return 0 if successful, otherwise -1.
-// Output is via the last parameter (e.g. result) passed by pointer (text is copied into a buffer of the caller, passed with its size).
+// Output is via the last parameter (e.g. result) passed by pointer (an array is followed by its size).
 // If a function fails, GetLastErrorMessage gives the reason (the message of the exception).
 
 
@@ -96,6 +97,9 @@ extern "C" CALENDAR_TOOLS_API int IsBusinessDay(
 {
 	try
 	{
+		CheckNotNull(calendar, "calendar");
+		CheckNotNull(result, "result");
+
 		const auto dt = ToYearMonthDay(date);
 		const auto& cal = locate_calendar(calendar, GetAsOfDate());
 
@@ -120,6 +124,9 @@ extern "C" CALENDAR_TOOLS_API int CountBusinessDays(
 {
 	try
 	{
+		CheckNotNull(calendar, "calendar");
+		CheckNotNull(result, "result");
+
 		const auto period = days_period{ ToYearMonthDay(from), ToYearMonthDay(until) };
 		const auto& cal = locate_calendar(calendar, GetAsOfDate());
 
@@ -139,29 +146,31 @@ extern "C" CALENDAR_TOOLS_API int ListBusinessDays(
 	const char* from,
 	const char* until,
 	const char* calendar,
-	char* buffer,
+	char (*days)[11],
 	int size
 ) noexcept
 {
 	try
 	{
+		CheckNotNull(calendar, "calendar");
+		if (size != 0) // no room is needed if there are no business days
+			CheckNotNull(days, "days");
+
 		const auto period = days_period{ ToYearMonthDay(from), ToYearMonthDay(until) };
 		const auto& cal = locate_calendar(calendar, GetAsOfDate());
 
 		const auto business_days = cal.make_business_days_schedule(period);
+		const auto& dates = business_days.get_dates();
 
-		auto text = std::string{};
-		for (const auto& day : business_days.get_dates())
-		{
-			if (!text.empty())
-				text += ',';
-			text += std::format("{}", day);
-		}
+		const auto count = ToInt(dates.size());
+		if (count > size)
+			throw std::length_error{ std::format("no room for all the business days: {} are needed", count) };
 
-		if (!buffer || size <= 0 || text.size() >= static_cast<std::size_t>(size))
-			throw std::length_error{ std::format("the buffer is too small for the business days: {} characters are needed", text.size() + 1) };
-
-		std::memcpy(buffer, text.c_str(), text.size() + 1); // with the terminating '\0'
+		auto i = 0;
+		for (const auto& date : dates)
+			ToISO(date, days[i++]);
+		for (; i < size; ++i)
+			days[i][0] = '\0'; // not used
 	}
 	catch (...)
 	{

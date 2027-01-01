@@ -69,45 +69,53 @@ TEST(dll, CountBusinessDays)
 
 TEST(dll, ListBusinessDays_1)
 {
-	char buffer[1024];
+	char days[5][11];
 
 	// 1 May 2023 is a bank holiday
-	EXPECT_EQ(Success, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", buffer, sizeof(buffer)));
-	EXPECT_STREQ("2023-04-28,2023-05-02,2023-05-03", buffer); // both ends are included
+	EXPECT_EQ(Success, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", days, 5));
+	EXPECT_STREQ("2023-04-28", days[0]); // both ends are included
+	EXPECT_STREQ("2023-05-02", days[1]);
+	EXPECT_STREQ("2023-05-03", days[2]);
+	EXPECT_STREQ("", days[3]); // not used
+	EXPECT_STREQ("", days[4]);
 
-	EXPECT_EQ(Success, ListBusinessDays("2023-04-29", "2023-05-06", "Europe/London", buffer, sizeof(buffer)));
-	EXPECT_STREQ("2023-05-02,2023-05-03,2023-05-04,2023-05-05", buffer); // the ends are Saturdays, so they are not in the list
+	EXPECT_EQ(Success, ListBusinessDays("2023-04-29", "2023-05-06", "Europe/London", days, 5));
+	EXPECT_STREQ("2023-05-02", days[0]); // the ends are Saturdays, so they are not in the list
+	EXPECT_STREQ("2023-05-03", days[1]);
+	EXPECT_STREQ("2023-05-04", days[2]);
+	EXPECT_STREQ("2023-05-05", days[3]);
+	EXPECT_STREQ("", days[4]);
 
-	EXPECT_EQ(Success, ListBusinessDays("2023-05-02", "2023-05-02", "Europe/London", buffer, sizeof(buffer)));
-	EXPECT_STREQ("2023-05-02", buffer);
+	EXPECT_EQ(Success, ListBusinessDays("2023-05-02", "2023-05-02", "Europe/London", days, 5));
+	EXPECT_STREQ("2023-05-02", days[0]);
+	EXPECT_STREQ("", days[1]); // not left from the call before
 
-	EXPECT_EQ(Success, ListBusinessDays("2023-04-29", "2023-05-01", "Europe/London", buffer, sizeof(buffer)));
-	EXPECT_STREQ("", buffer); // no business days
+	EXPECT_EQ(Success, ListBusinessDays("2023-04-29", "2023-05-01", "Europe/London", days, 5));
+	EXPECT_STREQ("", days[0]); // no business days
 
-	EXPECT_EQ(Failure, ListBusinessDays("2023-05-31", "2023-04-28", "Europe/London", buffer, sizeof(buffer)));
-	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "9999-05-01", "Europe/London", buffer, sizeof(buffer)));
-	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/Nowhere", buffer, sizeof(buffer)));
+	EXPECT_EQ(Failure, ListBusinessDays("2023-05-31", "2023-04-28", "Europe/London", days, 5));
+	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "9999-05-01", "Europe/London", days, 5));
+	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/Nowhere", days, 5));
 }
 
-TEST(dll, ListBusinessDays_2) // the buffer
+TEST(dll, ListBusinessDays_2) // the size
 {
+	char days[4][11] = { "before", "before", "before", "before" };
+
+	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", days, 2)); // 3 business days
+	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", days, 0));
+	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", days, -1));
+	EXPECT_STREQ("before", days[0]); // not changed by a failure
+
 	auto count = int{};
 	EXPECT_EQ(Success, CountBusinessDays("2023-04-28", "2023-05-03", "Europe/London", &count));
-	EXPECT_EQ(3, count);
+	EXPECT_EQ(3, count); // exactly enough
+	EXPECT_EQ(Success, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", days, count));
+	EXPECT_STREQ("2023-04-28", days[0]);
+	EXPECT_STREQ("2023-05-03", days[2]);
+	EXPECT_STREQ("before", days[3]); // after the size, so not touched
 
-	char buffer[3 * 11]; // 11 characters for each business day are exactly enough
-	EXPECT_EQ(Success, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", buffer, sizeof(buffer)));
-	EXPECT_STREQ("2023-04-28,2023-05-02,2023-05-03", buffer);
-
-	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", buffer, sizeof(buffer) - 1));
-	EXPECT_STREQ("2023-04-28,2023-05-02,2023-05-03", buffer); // not changed by a failure
-
-	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", nullptr, sizeof(buffer)));
-	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", buffer, 0));
-	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", buffer, -1));
-
-	EXPECT_EQ(Success, ListBusinessDays("2023-04-29", "2023-05-01", "Europe/London", buffer, 1)); // no business days
-	EXPECT_STREQ("", buffer);
+	EXPECT_EQ(Success, ListBusinessDays("2023-04-29", "2023-05-01", "Europe/London", nullptr, 0)); // no business days
 }
 
 
@@ -116,6 +124,36 @@ static auto _last_error_message() -> std::string
 	char buffer[1024];
 	EXPECT_EQ(Success, GetLastErrorMessage(buffer, sizeof(buffer)));
 	return buffer;
+}
+
+TEST(dll, null_parameters)
+{
+	auto result = int{};
+	char days[3][11];
+
+	EXPECT_EQ(Failure, SetAsOfDate(nullptr));
+
+	EXPECT_EQ(Failure, IsBusinessDay(nullptr, "Europe/London", &result));
+	EXPECT_EQ(Failure, IsBusinessDay("2023-05-02", nullptr, &result));
+	EXPECT_EQ("calendar is null", _last_error_message());
+	EXPECT_EQ(Failure, IsBusinessDay("2023-05-02", "Europe/London", nullptr));
+	EXPECT_EQ("result is null", _last_error_message());
+
+	EXPECT_EQ(Failure, CountBusinessDays(nullptr, "2023-05-03", "Europe/London", &result));
+	EXPECT_EQ(Failure, CountBusinessDays("2023-04-28", nullptr, "Europe/London", &result));
+	EXPECT_EQ(Failure, CountBusinessDays("2023-04-28", "2023-05-03", nullptr, &result));
+	EXPECT_EQ("calendar is null", _last_error_message());
+	EXPECT_EQ(Failure, CountBusinessDays("2023-04-28", "2023-05-03", "Europe/London", nullptr));
+	EXPECT_EQ("result is null", _last_error_message());
+
+	EXPECT_EQ(Failure, ListBusinessDays(nullptr, "2023-05-03", "Europe/London", days, 3));
+	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", nullptr, "Europe/London", days, 3));
+	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", nullptr, days, 3));
+	EXPECT_EQ("calendar is null", _last_error_message());
+	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", nullptr, 3));
+	EXPECT_EQ("days is null", _last_error_message());
+	EXPECT_EQ(Failure, ListBusinessDays("2023-04-29", "2023-05-01", "Europe/London", nullptr, 3)); // also if there are no business days
+	EXPECT_EQ("days is null", _last_error_message());
 }
 
 TEST(dll, GetLastErrorMessage_1)
@@ -131,9 +169,8 @@ TEST(dll, GetLastErrorMessage_1)
 	EXPECT_EQ(Failure, CountBusinessDays("2023-05-31", "2023-04-28", "Europe/London", &result));
 	EXPECT_FALSE(_last_error_message().empty());
 
-	char buffer[8];
-	EXPECT_EQ(Failure, ListBusinessDays("2023-05-02", "2023-05-02", "Europe/London", buffer, sizeof(buffer)));
-	EXPECT_EQ("the buffer is too small for the business days: 11 characters are needed", _last_error_message());
+	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", nullptr, 0));
+	EXPECT_EQ("no room for all the business days: 3 are needed", _last_error_message());
 
 	EXPECT_EQ(Failure, SetAsOfDate("2023-02-30"));
 	EXPECT_FALSE(_last_error_message().empty());

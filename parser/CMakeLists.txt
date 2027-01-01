@@ -1,6 +1,6 @@
 project("${PROJECT_NAME}_parser" LANGUAGES CXX)
 
-# reading dates and calendars (from ICS files) from text, used by c_api and cli (header-only)
+# reading dates and calendars (from ICS files) from text, and writing dates, used by c_api and cli (header-only)
 
 add_library(${PROJECT_NAME} INTERFACE)
 
