@@ -62,8 +62,8 @@ _library.IsBusinessDay.restype = ctypes.c_int
 _library.CountBusinessDays.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_int)]
 _library.CountBusinessDays.restype = ctypes.c_int
 
-_Date = ctypes.c_char * 11 # yyyy-mm-dd with the terminating '\0'
-_library.ListBusinessDays.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(_Date), ctypes.c_int]
+_ISODate = ctypes.c_char * len("yyyy-mm-dd\0") # with the terminating '\0' (ISODate in dll.h)
+_library.ListBusinessDays.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(_ISODate), ctypes.c_int]
 _library.ListBusinessDays.restype = ctypes.c_int
 
 _library.GetLastErrorMessage.argtypes = [ctypes.c_char_p, ctypes.c_int]
@@ -121,6 +121,6 @@ def list_business_days(from_: datetime.date, until: datetime.date, calendar: str
     from_text, until_text = _to_text(from_), _to_text(until)
     # room for every calendar day is always enough, so there is no need to count the business days first
     size = max(0, (until - from_).days + 1)
-    days = (_Date * size)()
+    days = (_ISODate * size)()
     _call(_library.ListBusinessDays, from_text, until_text, calendar.encode("utf-8"), days, size)
     return [datetime.date.fromisoformat(day.value.decode("ascii")) for day in days if day.value] # the elements not used are empty

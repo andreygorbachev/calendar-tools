@@ -146,7 +146,7 @@ extern "C" CALENDAR_TOOLS_API int ListBusinessDays(
 	const char* from,
 	const char* until,
 	const char* calendar,
-	char (*days)[11],
+	ISODate* days,
 	int size
 ) noexcept
 {

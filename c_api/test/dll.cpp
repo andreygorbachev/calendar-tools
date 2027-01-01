@@ -69,7 +69,7 @@ TEST(dll, CountBusinessDays)
 
 TEST(dll, ListBusinessDays_1)
 {
-	char days[5][11];
+	ISODate days[5];
 
 	// 1 May 2023 is a bank holiday
 	EXPECT_EQ(Success, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", days, 5));
@@ -100,7 +100,7 @@ TEST(dll, ListBusinessDays_1)
 
 TEST(dll, ListBusinessDays_2) // the size
 {
-	char days[4][11] = { "before", "before", "before", "before" };
+	ISODate days[4] = { "before", "before", "before", "before" };
 
 	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", days, 2)); // 3 business days
 	EXPECT_EQ(Failure, ListBusinessDays("2023-04-28", "2023-05-03", "Europe/London", days, 0));
@@ -129,7 +129,7 @@ static auto _last_error_message() -> std::string
 TEST(dll, null_parameters)
 {
 	auto result = int{};
-	char days[3][11];
+	ISODate days[3];
 
 	EXPECT_EQ(Failure, SetAsOfDate(nullptr));
 

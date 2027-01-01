@@ -96,9 +96,13 @@ inline auto _to_ISO_string(const std::chrono::year_month_day& ymd) -> std::strin
     return std::format("{:%F}", ymd);
 }
 
+// the text of a date in the ISO 8601 format: 11 characters (sizeof a string literal includes the terminating '\0')
+// (also defined in the C API's dll.h, which does not include this header - see there)
+using ISODate = char[sizeof("yyyy-mm-dd")];
+
 // the inverse of ToYearMonthDay: a date in the ISO 8601 format yyyy-mm-dd (e.g. 2023-05-01), with the terminating '\0'
 // (a reference to an array, so its size is checked by the compiler; it can be an element of an array of them)
-inline auto ToISO(const std::chrono::year_month_day& ymd, char (&date)[11]) -> void
+inline auto ToISO(const std::chrono::year_month_day& ymd, ISODate& date) -> void
 {
     const auto s = _to_ISO_string(ymd);
     std::memcpy(date, s.c_str(), sizeof(date)); // with the terminating '\0'

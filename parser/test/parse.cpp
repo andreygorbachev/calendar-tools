@@ -51,7 +51,7 @@ TEST(parse, ToYearMonthDay)
 
 TEST(parse, ToISO_1)
 {
-	char date[11];
+	ISODate date;
 
 	ToISO(2023y / May / 1d, date);
 	EXPECT_STREQ("2023-05-01", date); // with the leading zeros
@@ -72,7 +72,7 @@ TEST(parse, ToISO_1)
 
 TEST(parse, ToISO_2) // an element of an array of dates
 {
-	char dates[3][11] = { "first", "second", "third" };
+	ISODate dates[3] = { "first", "second", "third" };
 
 	ToISO(2023y / May / 1d, dates[1]);
 	EXPECT_STREQ("first", dates[0]);
@@ -82,7 +82,7 @@ TEST(parse, ToISO_2) // an element of an array of dates
 
 TEST(parse, ToISO_ToYearMonthDay) // each is the inverse of the other
 {
-	char date[11];
+	ISODate date;
 
 	for (auto d = sys_days{ 2023y / January / 1d }; d <= sys_days{ 2024y / December / 31d }; d += days{ 1 }) // with a leap year
 	{

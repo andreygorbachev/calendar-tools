@@ -53,8 +53,12 @@ extern "C" CALENDAR_TOOLS_API int CountBusinessDays(
 	int* result
 ) noexcept;
 
-// the business days from from to until (both included, as in CountBusinessDays), in date order, copied into days:
-// an array of size elements, each a date (yyyy-mm-dd with the terminating '\0', so 11 characters);
+// the text of a date in the ISO 8601 format: 11 characters (sizeof a string literal includes the terminating '\0')
+// (also defined in the parser's parse.h, on purpose: this header is all that a user of the DLL needs, so it does not include the parser;
+// the two have to be the same type, which the compiler checks in dll.cpp, as it includes both)
+using ISODate = char[sizeof("yyyy-mm-dd")];
+
+// the business days from from to until (both included, as in CountBusinessDays), in date order, copied into days (an array of size elements);
 // CountBusinessDays gives the size needed (the number of calendar days from from to until is always enough),
 // and the elements left after the last business day are set to empty strings;
 // returns Failure if they do not all fit (the list is never cut short); days can be null only if size is 0
@@ -62,7 +66,7 @@ extern "C" CALENDAR_TOOLS_API int ListBusinessDays(
 	const char* from,
 	const char* until,
 	const char* calendar,
-	char (*days)[11],
+	ISODate* days,
 	int size
 ) noexcept;
 
